@@ -201,7 +201,7 @@ class WCV_Vendor_Dashboard_Legacy {
                     wc_add_notice( __( 'That shop name is already taken. Your shop name must be unique.', 'wc-vendors' ), 'error' );
                 } else {
                     update_user_meta( $user_id, 'pv_shop_name', sanitize_text_field( $_POST['pv_shop_name'] ) );
-                    update_user_meta( $user_id, 'pv_shop_slug', sanitize_title( $_POST['pv_shop_name'] ) );
+                    update_user_meta( $user_id, 'pv_shop_slug', wcv_get_unique_shop_slug( $_POST['pv_shop_name'], $user_id ) );
                 }
             }
 
@@ -383,7 +383,8 @@ class WCV_Vendor_Dashboard_Legacy {
             )
         );
 
-        $per_page       = apply_filters( 'wcvendors_dashboard_orders_per_page', get_option( 'wcvendors_free_orders_per_page', 10 ) );
+        $per_page       = (int) apply_filters( 'wcvendors_dashboard_orders_per_page', wcv_get_orders_per_page() );
+        $per_page       = ( 0 === $per_page || $per_page < -1 ) ? wcv_get_orders_per_page() : $per_page;
         $paged          = get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1;
         $vendor_summary = $this->format_product_details( $vendor_products );
         $order_summary  = WCV_Queries::get_orders_for_products(
@@ -497,7 +498,7 @@ class WCV_Vendor_Dashboard_Legacy {
 
         $items = array(
             'shop_page'     => array(
-                'url'   => urldecode( WCV_Vendors::get_vendor_shop_page( wp_get_current_user()->user_login ) ),
+                'url'   => urldecode( WCV_Vendors::get_vendor_shop_page( get_current_user_id() ) ),
                 'label' => esc_html__( 'View Your Store', 'wc-vendors' ),
             ),
             'settings_page' => array(
@@ -583,7 +584,7 @@ class WCV_Vendor_Dashboard_Legacy {
         $description = get_user_meta( $user_id, 'pv_shop_description', true );
         $seller_info = get_user_meta( $user_id, 'pv_seller_info', true );
         $has_html    = get_user_meta( $user_id, 'pv_shop_html_enabled', true );
-        $shop_page   = WCV_Vendors::get_vendor_shop_page( wp_get_current_user()->user_login );
+        $shop_page   = WCV_Vendors::get_vendor_shop_page( get_current_user_id() );
         $global_html = wc_string_to_bool( get_option( 'wcvendors_display_shop_description_html', 'no' ) );
 
         wc_get_template(

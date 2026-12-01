@@ -509,7 +509,7 @@ const buildCustomSelect = select => {
   const isMultiple = select.multiple
   const autoSubmit = select.getAttribute('data-autosubmit')
   const placeHolderText = document.createElement('span')
-  placeHolderText.innerHTML = getPlaceHolderText(select)
+  placeHolderText.textContent = getPlaceHolderText(select)
   placeHolderText.className = 'wcv-select-placeholder'
   selectContainer.className = 'wcv-select-container'
   selectList.className = 'wcv-select-list'
@@ -789,7 +789,7 @@ const createOptionItem = (
 
   displayText = displayText.replace(/^\d+\s+levels?\s+deep\s+/g, '')
 
-  optionText.innerHTML = displayText
+  optionText.textContent = displayText
   optionItem.appendChild(optionText)
   optionItem.style.textAlign = textAlignment
   optionItem.setAttribute('data-value', option.value)
@@ -835,7 +835,7 @@ const createOptionItem = (
       }
     }
 
-    placeHolderText.innerHTML = getPlaceHolderText(select)
+    placeHolderText.textContent = getPlaceHolderText(select)
     select.dispatchEvent(new Event('change'))
 
     // Close the dropdown after selection (for single select, always close; for multiple select, keep open)
@@ -936,11 +936,13 @@ const addAccordion = () => {
       }
       const tabTitleElement = document.createElement('span')
       tabTitleElement.className = 'wcv-accordion-title-text'
-      tabTitleElement.innerHTML = tabTitle
+      tabTitleElement.textContent = tabTitle
 
       if (hasDot) {
         accordion.classList.add('has-dot')
-        tabTitleElement.innerHTML += '<span class="wcv-dot"></span>'
+        const dot = document.createElement('span')
+        dot.className = 'wcv-dot'
+        tabTitleElement.appendChild(dot)
       }
       accordion.appendChild(tabTitleElement)
       accordion.addEventListener('click', function() {
@@ -1007,7 +1009,7 @@ const productEditAccordion = () => {
     )
     arrowIcon.classList.add('wcv-icon', 'wcv-icon-24')
     arrowIcon.innerHTML = `<use xlink:href="${wcvendor_dashboard.icon_url}#wcv-icon-caret-down"></use>`
-    accordionText.innerHTML = tabContentTitle
+    accordionText.textContent = tabContentTitle
     accordion.appendChild(accordionText)
     accordion.appendChild(arrowIcon)
 

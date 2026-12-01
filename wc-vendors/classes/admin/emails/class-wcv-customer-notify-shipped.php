@@ -40,7 +40,7 @@ if ( ! class_exists( 'WCVendors_Customer_Notify_Shipped' ) ) :
             );
 			$this->description = sprintf(
 				/* translators: %s vendor name */
-                __( 'Email is sent to the customer when a %s marks an order received/paid by a customer.', 'wc-vendors' ),
+                __( 'Email is sent to the customer when a %s marks an order as shipped.', 'wc-vendors' ),
                 wcv_get_vendor_name( true, false )
             );
 			$this->template_html  = 'emails/customer-notify-shipped.php';

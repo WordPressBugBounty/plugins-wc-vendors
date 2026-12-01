@@ -61,6 +61,15 @@
     // Product attributes - taxonomies and custom, ordered, with visibility and variation attributes set.
     $attributes = maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
 
+    // Drop entries the form cannot render, so the row index stays dense.
+    $attributes = is_array( $attributes ) ? array_filter(
+        $attributes,
+        static function ( $attribute ) use ( $wc_product_attributes ) {
+            return is_array( $attribute ) && ( empty( $attribute['is_taxonomy'] )
+                || ( isset( $attribute['name'] ) && is_string( $attribute['name'] ) && taxonomy_exists( $attribute['name'] ) && isset( $wc_product_attributes[ $attribute['name'] ] ) ) );
+        }
+    ) : array();
+
     // Output All Set Attributes.
     if ( ! empty( $attributes ) ) {
         $attribute_keys  = array_keys( $attributes );
@@ -75,7 +84,7 @@
             if ( $attribute['is_taxonomy'] ) {
                 $taxo = $attribute['name'];
 
-                if ( ! taxonomy_exists( $taxo ) ) {
+                if ( ! taxonomy_exists( $taxo ) || ! isset( $wc_product_attributes[ $taxo ] ) ) {
                     continue;
                 }
 

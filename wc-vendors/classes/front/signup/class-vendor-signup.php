@@ -106,6 +106,15 @@ class WCV_Vendor_Signup {
             return;
         }
 
+        $manual         = wc_string_to_bool( get_option( 'wcvendors_vendor_approve_registration', 'no' ) );
+        $role           = apply_filters( 'wcvendors_pending_role', ( $manual ? 'pending_vendor' : 'vendor' ) );
+        $wp_user_object = new WP_User( $user_id );
+
+        // Already applied, e.g. a resubmitted form. Do not fire the application again.
+        if ( array_intersect( array( $role, 'vendor', 'pending_vendor' ), (array) $wp_user_object->roles ) ) {
+            return;
+        }
+
         wc_clear_notices();
 
         if ( user_can( $user_id, 'manage_options' ) ) {
@@ -113,14 +122,10 @@ class WCV_Vendor_Signup {
             return;
         }
 
-        $manual = wc_string_to_bool( get_option( 'wcvendors_vendor_approve_registration', 'no' ) );
-
         if ( $manual ) {
             wc_add_notice( apply_filters( 'wcvendors_application_submitted_msg', __( 'Your application has been submitted.', 'wc-vendors' ) ), 'notice' );
         }
-        $role = apply_filters( 'wcvendors_pending_role', ( $manual ? 'pending_vendor' : 'vendor' ) );
 
-        $wp_user_object = new WP_User( $user_id );
         $wp_user_object->add_role( $role );
         $status = $manual ? 'inactive' : 'active';
         update_user_meta( $user_id, '_wcv_vendor_status', $status );
@@ -163,6 +168,7 @@ class WCV_Vendor_Signup {
         $this->maybe_set_vendor_as_primary_role( $user_id, $role );
 
         do_action( 'wcvendors_application_submited', $user_id );
+        do_action( 'wcvendors_application_submitted', $user_id );
     }
 
     /**

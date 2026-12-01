@@ -251,6 +251,13 @@ class WCV_REST_Commissions_Controller extends WCV_REST_Controller {
             $params[] = (int) $args['order_id'];
         }
 
+        // The time column holds UTC.
+        if ( ! empty( $args['date_from'] ) && ! empty( $args['date_to'] ) ) {
+            $where   .= ' AND time BETWEEN %s AND %s';
+            $params[] = $args['date_from'] . ' 00:00:00';
+            $params[] = $args['date_to'] . ' 23:59:59';
+        }
+
         return array( $where, $params );
     }
 
@@ -263,7 +270,7 @@ class WCV_REST_Commissions_Controller extends WCV_REST_Controller {
      * @param array $args Query arguments (see get_items()).
      * @return array
      */
-    protected function query_items( array $args ) {
+    public function query_items( array $args ) {
         global $wpdb;
 
         list( $where, $params ) = $this->build_where( $args );
@@ -297,7 +304,7 @@ class WCV_REST_Commissions_Controller extends WCV_REST_Controller {
      * @param array $args Query arguments (see get_items()).
      * @return int
      */
-    protected function count_items( array $args ) {
+    public function count_items( array $args ) {
         global $wpdb;
 
         list( $where, $params ) = $this->build_where( $args );
@@ -308,6 +315,36 @@ class WCV_REST_Commissions_Controller extends WCV_REST_Controller {
 
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
+    }
+
+    /**
+     * Sum the payout amount per status for the commission rows matching a set of filters.
+     *
+     * The payout amount is total_due + total_shipping + tax, the same as WCV_Commission::pay().
+     *
+     * @param array $args Query arguments (see get_items()).
+     * @return array<string,float> Every commission status, mapped to its sum.
+     */
+    public function sum_payout_by_status( array $args ) {
+        global $wpdb;
+
+        list( $where, $params ) = $this->build_where( $args );
+
+        array_unshift( $params, $wpdb->prefix . 'pv_commission' );
+
+        $sql = "SELECT status, SUM(total_due + total_shipping + tax) AS total FROM %i WHERE {$where} GROUP BY status";
+
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $rows   = $wpdb->get_results( $wpdb->prepare( $sql, $params ) );
+        $totals = array_fill_keys( array_keys( WCV_Commission::commission_status() ), 0.0 );
+
+        foreach ( $rows as $row ) {
+            if ( isset( $totals[ $row->status ] ) ) {
+                $totals[ $row->status ] = (float) $row->total;
+            }
+        }
+
+        return $totals;
     }
 
     /**

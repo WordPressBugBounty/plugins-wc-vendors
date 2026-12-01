@@ -51,11 +51,7 @@ class WCV_Vendor_Controller {
      */
     public function __construct() {
         $this->allow_markup    = wc_string_to_bool( get_option( 'wcvendors_allow_form_markup', 'no' ) );
-        self::$orders_per_page = get_option( 'wcvendors_orders_per_page', 20 );
-
-        if ( empty( self::$orders_per_page ) ) {
-            self::$orders_per_page = 20;
-        }
+        self::$orders_per_page = wcv_get_orders_per_page();
 
         add_action( 'init', array( $this, 'lock_vendor' ) );
         add_filter( 'wcv_sc_stripe_connect_vendor_template', array( $this, 'get_stripe_connect_vendor_template' ), 20 );
@@ -499,7 +495,7 @@ class WCV_Vendor_Controller {
         // Save free user meta.
         update_user_meta( $vendor_id, 'pv_paypal', $paypal_address );
         update_user_meta( $vendor_id, 'pv_shop_name', $store_name );
-        update_user_meta( $vendor_id, 'pv_shop_slug', sanitize_title( $store_name ) );
+        update_user_meta( $vendor_id, 'pv_shop_slug', wcv_get_unique_shop_slug( $store_name, $vendor_id ) );
 
         // Preferred payout method.
         update_user_meta( $vendor_id, 'wcv_commission_payout_method', $preferred_payout_method );

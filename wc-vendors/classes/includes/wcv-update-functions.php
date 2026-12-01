@@ -573,3 +573,216 @@ function wcv_get_conflicting_commission_orders() {
 
     return array_map( 'absint', (array) $order_ids );
 }
+
+/**
+ * Give a unique shop slug to each vendor with no slug and to each user who shares a slug.
+ *
+ * Only users of the current site are checked. In a shared slug, the lowest vendor ID keeps it,
+ * else the lowest user ID. Runs one page per call and returns true
+ * while it changed a slug, so the background updater runs it again.
+ *
+ * @since 2.7.4
+ *
+ * @return bool True when more slugs may need a fix, false when the update is finished.
+ */
+function wcv_fix_shop_slugs() {
+
+    global $wpdb;
+
+    $logger = wc_get_logger();
+    $source = array( 'source' => 'wcvendors_db_updates' );
+
+    $missing = get_users(
+        array(
+            'role__in'   => apply_filters( 'wcvendors_vendor_roles', array( 'vendor' ) ),
+            'fields'     => 'ID',
+            'number'     => 100,
+            'orderby'    => 'ID',
+            'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                'relation' => 'OR',
+                array(
+                    'key'     => 'pv_shop_slug',
+                    'compare' => 'NOT EXISTS',
+                ),
+                array(
+                    'key'   => 'pv_shop_slug',
+                    'value' => '',
+                ),
+            ),
+        )
+    );
+
+    $cap_key    = $wpdb->get_blog_prefix() . 'capabilities';
+    $duplicates = $wpdb->get_col(
+        $wpdb->prepare(
+            'SELECT DISTINCT um.user_id FROM %i um
+            INNER JOIN %i site ON site.user_id = um.user_id AND site.meta_key = %s
+            INNER JOIN (
+                SELECT um2.meta_value,
+                    COALESCE(
+                        MIN( CASE WHEN cap.meta_value LIKE %s THEN um2.user_id END ),
+                        MIN( um2.user_id )
+                    ) AS keep_id
+                FROM %i um2
+                INNER JOIN %i cap ON cap.user_id = um2.user_id AND cap.meta_key = %s
+                WHERE um2.meta_key = %s AND um2.meta_value <> %s
+                GROUP BY um2.meta_value
+                HAVING COUNT(DISTINCT um2.user_id) > 1
+            ) d ON um.meta_value = d.meta_value AND um.user_id <> d.keep_id
+            WHERE um.meta_key = %s
+            ORDER BY um.user_id ASC
+            LIMIT 100',
+            $wpdb->usermeta,
+            $wpdb->usermeta,
+            $cap_key,
+            '%' . $wpdb->esc_like( '"vendor"' ) . '%',
+            $wpdb->usermeta,
+            $wpdb->usermeta,
+            $cap_key,
+            'pv_shop_slug',
+            '',
+            'pv_shop_slug'
+        )
+    );
+
+    $missing  = array_map( 'absint', (array) $missing );
+    $user_ids = array_unique( array_merge( $missing, array_map( 'absint', (array) $duplicates ) ) );
+    $changed  = 0;
+
+    foreach ( $user_ids as $user_id ) {
+        $user = get_userdata( $user_id );
+
+        if ( ! $user ) {
+            continue;
+        }
+
+        $name     = get_user_meta( $user_id, 'pv_shop_name', true );
+        $old_slug = (string) get_user_meta( $user_id, 'pv_shop_slug', true );
+        // Vendors with no slug get a slug from the login. The old login URL redirects to it.
+        $base     = ( $name && ! in_array( $user_id, $missing, true ) ) ? $name : $user->user_login;
+        $new_slug = wcv_get_unique_shop_slug( $base, $user_id );
+
+        update_user_meta( $user_id, 'pv_shop_slug', $new_slug );
+        $logger->info( sprintf( 'Changed the shop slug of user %d from "%s" to "%s"', $user_id, $old_slug, $new_slug ), $source );
+        ++$changed;
+    }
+
+    return $changed > 0;
+}
+
+/**
+ * Delete each stored product commission rate that is not a number from 0 to 100.
+ *
+ * From 2.7.4 the commission calculation ignores these rates. A rate with the site decimal
+ * comma, for example 10,5, is saved as 10.5. Other invalid rates are deleted. Each change is
+ * logged with the old value. The rows are changed with a direct query, because this update
+ * can run in a request of a user who may not edit the rate.
+ *
+ * @since 2.7.4
+ *
+ * @return bool False, the update is finished after one run.
+ */
+function wcv_delete_invalid_product_commission_rates() {
+
+    global $wpdb;
+
+    $last_meta_id = 0;
+    $has_log      = false;
+
+    do {
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                'SELECT pm.meta_id, pm.post_id, pm.meta_value, p.post_author FROM %i pm
+                INNER JOIN %i p ON p.ID = pm.post_id
+                WHERE pm.meta_key = %s AND pm.meta_id > %d AND p.post_type IN ( %s, %s )
+                ORDER BY pm.meta_id ASC
+                LIMIT 500',
+                $wpdb->postmeta,
+                $wpdb->posts,
+                WCV_Commission::PRODUCT_RATE_META_KEY,
+                $last_meta_id,
+                'product',
+                'product_variation'
+            )
+        );
+
+        $deleted    = array();
+        $converted  = array();
+        $kept_rates = array();
+
+        foreach ( $rows as $row ) {
+            $last_meta_id = (int) $row->meta_id;
+
+            if ( '' === $row->meta_value ) {
+                continue;
+            }
+
+            // The stored value can hold any text from before 2.7.4. Keep the log to one short line.
+            $shown_value = mb_substr( preg_replace( '/\s+/', ' ', (string) $row->meta_value ), 0, 50 );
+
+            // A rate stored with the site decimal comma, for example 10,5, is saved with a dot.
+            $rate = WCV_Commission::decimal_comma_to_dot( (string) $row->meta_value );
+
+            if ( '' !== WCV_Commission::sanitize_product_commission_rate( $rate ) ) {
+                if ( $rate !== $row->meta_value ) {
+                    if ( false !== $wpdb->update( $wpdb->postmeta, array( 'meta_value' => $rate ), array( 'meta_id' => $last_meta_id ), array( '%s' ), array( '%d' ) ) ) {
+                        wp_cache_delete( (int) $row->post_id, 'post_meta' );
+
+                        $converted[] = sprintf( '#%d: %s to %s', $row->post_id, $shown_value, $rate );
+                    }
+                }
+
+                // A valid rate is kept. It can not be told if a manager or the vendor stored it, so it is logged.
+                if ( WCV_Vendors::is_vendor( (int) $row->post_author ) ) {
+                    $kept_rates[] = sprintf( '#%d (vendor %d): %s%%', $row->post_id, $row->post_author, $rate === $row->meta_value ? $shown_value : $rate );
+                }
+                continue;
+            }
+
+            if ( false !== $wpdb->delete( $wpdb->postmeta, array( 'meta_id' => $last_meta_id ), array( '%d' ) ) ) {
+                wp_cache_delete( (int) $row->post_id, 'post_meta' );
+
+                $deleted[] = sprintf( '#%d: %s', $row->post_id, $shown_value );
+            }
+        }
+
+        if ( ! empty( $deleted ) ) {
+            wc_get_logger()->warning(
+                'Deleted invalid product commission rates (product: old value): ' . implode( ', ', $deleted ),
+                array( 'source' => 'wcvendors_db_updates' )
+            );
+        }
+
+        if ( ! empty( $converted ) ) {
+            wc_get_logger()->warning(
+                'Changed product commission rates with a decimal comma to a decimal dot (product: old value to new value): ' . implode( ', ', $converted ),
+                array( 'source' => 'wcvendors_db_updates' )
+            );
+        }
+
+        // Before 2.7.4 a vendor could set this rate. Log the kept rates so the site owner can check them.
+        if ( ! empty( $kept_rates ) ) {
+            wc_get_logger()->warning(
+                'Product commission rates kept on vendor products. Check that a store manager set each rate: ' . implode( ', ', $kept_rates ),
+                array( 'source' => 'wcvendors_db_updates' )
+            );
+        }
+
+        $has_log = $has_log || ! empty( $deleted ) || ! empty( $converted ) || ! empty( $kept_rates );
+    } while ( ! empty( $rows ) );
+
+    // Tell the site owner that the log exists.
+    if ( $has_log ) {
+        include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-notices.php';
+
+        $notice = sprintf(
+            '%1$s <a href="%2$s">%3$s</a>',
+            __( 'WC Vendors changed or deleted invalid product commission rates, or kept rates on vendor products that a store manager must check. The wcvendors_db_updates log lists each product.', 'wc-vendors' ),
+            esc_url( admin_url( 'admin.php?page=wc-status&tab=logs' ) ),
+            __( 'View the logs.', 'wc-vendors' )
+        );
+        WCVendors_Admin_Notices::add_custom_notice( 'product_commission_rates', $notice );
+    }
+
+    return false;
+}

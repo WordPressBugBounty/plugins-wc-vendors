@@ -605,13 +605,14 @@ class WCV_Vendors {
 
 
     /**
-     * Grabs the vendor ID whether a username or an int is provided
+     * Grabs the vendor ID from a shop slug, username or int
      * and returns the vendor_id if it's actually a vendor
      *
-     * @param string|int $input The username or user ID.
+     * @param string|int $input The shop slug, user ID, or username.
      *
      * @return int|false
      * @version 2.7.1 Added fast-path for numeric vendor IDs to skip the get_users() lookup.
+     * @version 2.7.4 Return false for an empty or shared slug.
      */
     public static function get_vendor_id( $input ) {
         if ( empty( $input ) ) {
@@ -623,25 +624,43 @@ class WCV_Vendors {
             return (int) $input;
         }
 
+        $slug = sanitize_title( $input );
+
+        if ( empty( $slug ) ) {
+            return false;
+        }
+
+        // Text that is not a valid slug, such as john.doe, can only be a username link.
+        if ( $slug !== $input ) {
+            $user = get_user_by( 'login', $input );
+            if ( $user && $user->user_login === $input && self::is_vendor( $user->ID ) ) {
+                return (int) $user->ID;
+            }
+        }
+
         $users = get_users(
             array(
                 'meta_key'   => 'pv_shop_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-                'meta_value' => sanitize_title( $input ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                'meta_value' => $slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                'fields'     => 'ID',
+                'number'     => 2,
             )
         );
 
-        if ( ! empty( $users ) && 1 === count( $users ) ) {
-            $vendor = $users[0];
-        } else {
-            $int_vendor = is_numeric( $input );
-            $vendor     = ! empty( $int_vendor ) ? get_userdata( $input ) : get_user_by( 'login', $input );
+        // Two users with one slug: do not guess which store the URL is for.
+        if ( count( $users ) > 1 ) {
+            return false;
         }
 
-        if ( $vendor ) {
-            $vendor_id = $vendor->ID;
-            if ( self::is_vendor( $vendor_id ) ) {
+        if ( 1 === count( $users ) ) {
+            $vendor_id = (int) $users[0];
+        } else {
+            $user      = get_user_by( 'login', $input );
+            $vendor_id = $user ? (int) $user->ID : 0;
+        }
+
+        if ( $vendor_id && self::is_vendor( $vendor_id ) ) {
             return $vendor_id;
-            }
         }
 
         return false;
@@ -1332,6 +1351,7 @@ class WCV_Vendors {
             'parent' => $order_id,
             'type'   => 'shop_order_vendor',
             'status' => $statuses,
+            'limit'  => -1,
         );
 
         $child_orders = wc_get_orders( $child_order_query );

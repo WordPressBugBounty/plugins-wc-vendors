@@ -31,6 +31,7 @@ class WCV_Vendor_Shop {
         add_action( 'woocommerce_before_main_content', array( $this, 'suppress_wc_sidebar_on_vendor_page' ), 1 );
 
         add_action( 'woocommerce_product_query', array( $this, 'vendor_shop_query' ), 10, 1 );
+        add_action( 'pre_get_posts', array( $this, 'skip_divi_shop_page_override' ), 5 );
         add_action( 'woocommerce_before_main_content', array( 'WCV_Vendor_Shop', 'shop_description' ), 30 );
         add_filter( 'woocommerce_product_tabs', array( 'WCV_Vendor_Shop', 'seller_info_tab' ) );
         add_filter( 'post_type_archive_link', array( 'WCV_Vendor_Shop', 'change_archive_link' ) );
@@ -93,6 +94,7 @@ class WCV_Vendor_Shop {
      * Filter WooCommerce main query to include vendor shop pages.
      *
      * @since 2.7.0 Inactive vendors' store pages now return a 404.
+     * @since 2.7.4 Redirect a username URL to the shop slug URL.
      *
      * @param object $q    Existing query object.
      *
@@ -122,9 +124,47 @@ class WCV_Vendor_Shop {
             return;
         }
 
+        // Send a username URL to the store URL of the vendor. Keep the ratings or page path and the query string.
+        $slug = (string) get_user_meta( $vendor_id, 'pv_shop_slug', true );
+        if ( get_option( 'permalink_structure' ) && '' !== $slug && sanitize_title( $vendor_shop ) !== sanitize_title( $slug ) ) {
+            $target = WCV_Vendors::get_vendor_shop_page( $vendor_id );
+            if ( get_query_var( 'ratings' ) ) {
+                $target .= 'ratings/';
+            } elseif ( get_query_var( 'paged' ) > 1 ) {
+                $target .= 'page/' . absint( get_query_var( 'paged' ) ) . '/';
+            }
+            $args = map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            // The path carries these. A copy in the query string wins over the path and loops.
+            unset( $args['vendor_shop'], $args['post_type'], $args['paged'], $args['ratings'] );
+            if ( $args ) {
+                $target = add_query_arg( urlencode_deep( $args ), $target );
+            }
+            // 302, because the slug can change when the vendor renames the shop.
+            wp_safe_redirect( $target, 302 );
+            exit;
+        }
+
         add_filter( 'woocommerce_page_title', array( 'WCV_Vendor_Shop', 'page_title' ) );
 
         $q->set( 'author', $vendor_id );
+    }
+
+    /**
+     * Stop Divi from replacing the vendor store query, and hide Divi-built Shop page content on the store.
+     * Runs at priority 5, before the Divi callback at priority 10.
+     *
+     * @since 2.7.4
+     * @param WP_Query $query The query.
+     * @return void
+     */
+    public function skip_divi_shop_page_override( $query ) {
+        if ( $query->is_main_query() && $query->get( 'vendor_shop' ) ) {
+            remove_action( 'pre_get_posts', 'et_builder_wc_pre_get_posts' );
+
+            if ( function_exists( 'et_pb_is_pagebuilder_used' ) && et_pb_is_pagebuilder_used( wc_get_page_id( 'shop' ) ) ) {
+                remove_action( 'woocommerce_archive_description', 'woocommerce_product_archive_description', 10 );
+            }
+        }
     }
 
 

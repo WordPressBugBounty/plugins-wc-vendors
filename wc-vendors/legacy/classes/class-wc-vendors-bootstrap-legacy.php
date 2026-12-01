@@ -271,6 +271,7 @@ class WC_Vendors_Bootstrap_Legacy {
         include_once WCV_PLUGIN_DIR . 'classes/class-queries.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendors.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-commission.php';
+        include_once WCV_PLUGIN_DIR . 'classes/class-wcv-product-commission-rate-guard.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-shipping.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendor-order.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendor-post-types.php';
@@ -315,6 +316,7 @@ class WC_Vendors_Bootstrap_Legacy {
             new WCV_Admin_Lite_Bar();
             new WCV_Vendor_Applicants();
             new WCV_Admin_Setup();
+            add_action( 'wcvendors_update_options_capabilities', array( 'WCV_Admin_Setup', 'update_vendor_role' ) );
             new WCV_Vendor_Admin_Dashboard();
             new WCV_Admin_Reports();
             new WCV_Admin_Import_Export();
@@ -348,6 +350,7 @@ class WC_Vendors_Bootstrap_Legacy {
 
         new WCV_Shipping();
         new WCV_Commission();
+        new WCV_Product_Commission_Rate_Guard();
         new WCV_Vendors();
         new WCV_Emails();
 

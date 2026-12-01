@@ -345,7 +345,7 @@ if ( ! function_exists( 'wcv_get_vendor_avatar' ) ) {
      * @param  int $vendor_id The vendor id.
      */
     function wcv_get_vendor_avatar( $vendor_id ) {
-        $avatar_source = get_option( 'wcvendors_display_vendors_avatar_source', 'mystery' );
+        $avatar_source = get_option( 'wcvendors_display_vendors_avatar_source', 'gravatar_default' );
         $avatar_size   = apply_filters( 'wcvendors_vendor_avatar_size', 200 );
         if ( 'gravatar' === $avatar_source ) {
             $avatar_source = '';

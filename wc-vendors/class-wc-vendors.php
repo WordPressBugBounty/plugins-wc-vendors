@@ -8,11 +8,11 @@
  * Author URI:           https://www.wcvendors.com
  * GitHub Plugin URI:    https://github.com/wcvendors/wcvendors
  *
- * Version:              2.7.3
+ * Version:              2.7.4
  * Requires at least:    6.2
  * Tested up to:         7.1
  * WC requires at least: 5.0
- * WC tested up to:      11.2
+ * WC tested up to:      11.3
  *
  * Text Domain:          wc-vendors
  * Domain Path:          /languages/
@@ -146,7 +146,7 @@ class WC_Vendors {
         }
 
         if ( ! defined( 'WCV_VERSION' ) ) {
-            define( 'WCV_VERSION', '2.7.3' );
+            define( 'WCV_VERSION', '2.7.4' );
         }
 
         /*

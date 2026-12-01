@@ -192,24 +192,17 @@ class WCV_REST_Orders_Controller extends WCV_REST_Controller {
      * @return WP_REST_Response|WP_Error
      */
     public function get_items( $request ) {
-        $page     = max( 1, (int) $request['page'] );
         $per_page = max( 1, (int) $request['per_page'] );
 
-        $args = array(
-            'type'    => WC_Order_Vendor::ORDER_TYPE,
-            'limit'   => $per_page,
-            'paged'   => $page,
-            'orderby' => 'id' === $request['orderby'] ? 'ID' : 'date',
-            'order'   => 'ASC' === strtoupper( (string) $request['order'] ) ? 'ASC' : 'DESC',
+        $args = $this->query_args(
+            array(
+                'page'     => (int) $request['page'],
+                'per_page' => $per_page,
+                'status'   => (string) $request['status'],
+                'orderby'  => (string) $request['orderby'],
+                'order'    => (string) $request['order'],
+            )
         );
-
-        if ( ! empty( $request['status'] ) ) {
-            $map = $this->order_status_map();
-
-            if ( isset( $map[ $request['status'] ] ) ) {
-                $args['status'] = $map[ $request['status'] ];
-            }
-        }
 
         // Owner may filter by a vendor. A vendor is always scoped to itself; the
         // permission callback already refused a foreign vendor_id.
@@ -240,6 +233,43 @@ class WCV_REST_Orders_Controller extends WCV_REST_Controller {
     }
 
     /**
+     * Build the vendor order query args from collection filters.
+     *
+     * Vendor scope is not set here. The caller adds `wcv_vendor_id`.
+     *
+     * @param array $filters Keys: page, per_page, status, orderby, order, and
+     *                       optional date_from and date_to (Y-m-d, both or neither).
+     * @return array Args for wcv_get_vendor_orders() and count_orders().
+     */
+    public function query_args( array $filters ) {
+        $args = array(
+            'type'    => WC_Order_Vendor::ORDER_TYPE,
+            'limit'   => max( 1, (int) $filters['per_page'] ),
+            'paged'   => max( 1, (int) $filters['page'] ),
+            'orderby' => 'id' === $filters['orderby'] ? 'ID' : 'date',
+            'order'   => 'ASC' === strtoupper( (string) $filters['order'] ) ? 'ASC' : 'DESC',
+        );
+
+        if ( ! empty( $filters['status'] ) ) {
+            $map = $this->order_status_map();
+
+            if ( isset( $map[ $filters['status'] ] ) ) {
+                $args['status'] = $map[ $filters['status'] ];
+            }
+        }
+
+        // A timestamp range matches UTC days, like the other date-filtered abilities.
+        if ( ! empty( $filters['date_from'] ) && ! empty( $filters['date_to'] ) ) {
+            $from = strtotime( $filters['date_from'] . ' 00:00:00 UTC' );
+            $to   = strtotime( $filters['date_to'] . ' 23:59:59 UTC' );
+
+            $args['date_created'] = $from . '...' . $to;
+        }
+
+        return $args;
+    }
+
+    /**
      * Count the vendor orders a collection request matches.
      *
      * `wcv_get_vendor_orders()` builds an object per row, so it cannot run the
@@ -250,7 +280,7 @@ class WCV_REST_Orders_Controller extends WCV_REST_Controller {
      * @param array $args The collection query args.
      * @return int
      */
-    protected function count_orders( $args ) {
+    public function count_orders( $args ) {
         /** This filter is documented in classes/includes/class-functions.php */
         $args = apply_filters( 'wcvendors_get_vendor_orders_args', $args );
 
@@ -525,7 +555,7 @@ class WCV_REST_Orders_Controller extends WCV_REST_Controller {
      *
      * @return string[]
      */
-    protected function order_status_slugs() {
+    public function order_status_slugs() {
         return array_keys( $this->order_status_map() );
     }
 

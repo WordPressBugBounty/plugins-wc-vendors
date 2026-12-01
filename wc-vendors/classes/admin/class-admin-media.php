@@ -30,6 +30,10 @@ class WCVendors_Admin_Media {
      * @return array
      */
     public function register_bulk_actions( $bulk_actions ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return $bulk_actions;
+        }
+
         /* translators: %s is vendor string */
         $bulk_actions['assign_vendor'] = sprintf( __( 'Assign %s', 'wc-vendors' ), wcv_get_vendor_name() );
         return $bulk_actions;
@@ -53,6 +57,10 @@ class WCVendors_Admin_Media {
             return $redirect_to;
         }
 
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return $redirect_to;
+        }
+
         $vendor_to_assign = 0;
 
         $vendor = isset( $_REQUEST['vendor'] ) ? intval( sanitize_text_field( wp_unslash( $_REQUEST['vendor'] ) ) ) : 0;
@@ -67,7 +75,7 @@ class WCVendors_Admin_Media {
             $vendor_to_assign = $vendor2;
         }
 
-        if ( ! $vendor_to_assign ) {
+        if ( ! $vendor_to_assign || ! WCV_Vendors::is_vendor( $vendor_to_assign ) ) {
             return $redirect_to;
         }
 
@@ -142,7 +150,7 @@ class WCVendors_Admin_Media {
      * @return void
      */
     public function output_vendor_select_box() {
-        if ( ! $this->is_upload_page() ) {
+        if ( ! $this->is_upload_page() || ! current_user_can( 'manage_woocommerce' ) ) {
             return;
         }
 

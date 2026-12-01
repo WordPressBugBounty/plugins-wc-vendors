@@ -231,7 +231,10 @@ class WCV_Marketplace_Abilities {
                         'global' => array(
                             'type'       => 'object',
                             'properties' => array(
-                                'value'     => array( 'description' => __( 'Rate value. A number for a simple rate, or an object for a compound or tiered rate.', 'wc-vendors' ) ),
+                                'value'     => array(
+                                    'type'        => array( 'number', 'string', 'object', 'array' ),
+                                    'description' => __( 'Rate value. A numeric string or number for a simple rate, or an object for a compound or tiered rate.', 'wc-vendors' ),
+                                ),
                                 'formatted' => array( 'type' => 'string' ),
                                 'type'      => array( 'type' => 'string' ),
                                 'level'     => array( 'type' => 'string' ),
@@ -241,7 +244,10 @@ class WCV_Marketplace_Abilities {
                             'type'       => 'object',
                             'properties' => array(
                                 'vendor_id'   => array( 'type' => 'integer' ),
-                                'value'       => array( 'description' => __( 'Rate value. A number for a simple rate, or an object for a compound or tiered rate.', 'wc-vendors' ) ),
+                                'value'       => array(
+                                    'type'        => array( 'number', 'string', 'object', 'array' ),
+                                    'description' => __( 'Rate value. A numeric string or number for a simple rate, or an object for a compound or tiered rate.', 'wc-vendors' ),
+                                ),
                                 'formatted'   => array( 'type' => 'string' ),
                                 'type'        => array( 'type' => 'string' ),
                                 'level'       => array( 'type' => 'string' ),
@@ -322,7 +328,175 @@ class WCV_Marketplace_Abilities {
             )
         );
 
+        $this->register_list_abilities( $category );
         $this->register_write_abilities( $category );
+    }
+
+    /**
+     * Register the commission and vendor order list abilities.
+     *
+     * @param string $category The brand ability category slug.
+     */
+    protected function register_list_abilities( $category ) {
+        $paging = array(
+            'page'     => array(
+                'type'    => 'integer',
+                'minimum' => 1,
+                'default' => 1,
+            ),
+            'per_page' => array(
+                'type'    => 'integer',
+                'minimum' => 1,
+                'maximum' => 100,
+                'default' => 20,
+            ),
+        );
+
+        $date = array(
+            'type'    => 'string',
+            'format'  => 'date',
+            'pattern' => '^\\d{4}-\\d{2}-\\d{2}$',
+        );
+
+        $filters = array(
+            'vendor_id' => array(
+                'type'    => 'integer',
+                'minimum' => 1,
+            ),
+            'order'     => array(
+                'type'    => 'string',
+                'enum'    => array( 'asc', 'desc' ),
+                'default' => 'desc',
+            ),
+            'date_from' => $date,
+            'date_to'   => $date,
+        );
+
+        $statuses = array_keys( WCV_Commission::commission_status() );
+        $totals   = array();
+
+        foreach ( $statuses as $status ) {
+            $totals[ $status ] = array( 'type' => 'number' );
+        }
+
+        wp_register_ability(
+            'wcvendors/list-commissions',
+            array(
+                'label'               => __( 'List commissions', 'wc-vendors' ),
+                'description'         => __( 'List vendor commission records with optional vendor, order, status and date filters. Includes the payout sum (commission, shipping and tax) per status for the filtered set.', 'wc-vendors' ),
+                'category'            => $category,
+                'input_schema'        => array(
+                    'type'       => 'object',
+                    'default'    => array(),
+                    'properties' => array_merge(
+                        $paging,
+                        $filters,
+                        array(
+                            'order_id' => array(
+                                'type'    => 'integer',
+                                'minimum' => 1,
+                            ),
+                            'status'   => array(
+                                'type' => 'string',
+                                'enum' => $statuses,
+                            ),
+                            'orderby'  => array(
+                                'type'    => 'string',
+                                'enum'    => array( 'id', 'time' ),
+                                'default' => 'id',
+                            ),
+                        )
+                    ),
+                ),
+                'output_schema'       => array(
+                    'type'       => 'object',
+                    'properties' => array(
+                        'commissions' => array(
+                            'type'  => 'array',
+                            'items' => array(
+                                'type'       => 'object',
+                                'properties' => array(
+                                    'id'             => array( 'type' => 'integer' ),
+                                    'order_id'       => array( 'type' => 'integer' ),
+                                    'vendor_id'      => array( 'type' => 'integer' ),
+                                    'product_id'     => array( 'type' => 'integer' ),
+                                    'total_due'      => array( 'type' => 'number' ),
+                                    'total_shipping' => array( 'type' => 'number' ),
+                                    'tax'            => array( 'type' => 'number' ),
+                                    'status'         => array( 'type' => 'string' ),
+                                    'time'           => array( 'type' => 'string' ),
+                                ),
+                            ),
+                        ),
+                        'totals'      => array(
+                            'type'       => 'object',
+                            'properties' => $totals,
+                        ),
+                        'total'       => array( 'type' => 'integer' ),
+                        'page'        => array( 'type' => 'integer' ),
+                        'per_page'    => array( 'type' => 'integer' ),
+                    ),
+                ),
+                'execute_callback'    => array( $this, 'list_commissions' ),
+                'permission_callback' => array( $this, 'check_owner' ),
+                'meta'                => $this->read_meta(),
+            )
+        );
+
+        $orders = new WCV_REST_Orders_Controller();
+
+        wp_register_ability(
+            'wcvendors/list-vendor-orders',
+            array(
+                'label'               => __( 'List vendor orders', 'wc-vendors' ),
+                'description'         => __( 'List vendor sub-orders with optional vendor, status and date filters.', 'wc-vendors' ),
+                'category'            => $category,
+                'input_schema'        => array(
+                    'type'       => 'object',
+                    'default'    => array(),
+                    'properties' => array_merge(
+                        $paging,
+                        $filters,
+                        array(
+                            'status'  => array(
+                                'type' => 'string',
+                                'enum' => $orders->order_status_slugs(),
+                            ),
+                            'orderby' => array(
+                                'type'    => 'string',
+                                'enum'    => array( 'date', 'id' ),
+                                'default' => 'date',
+                            ),
+                        )
+                    ),
+                ),
+                'output_schema'       => array(
+                    'type'       => 'object',
+                    'properties' => array(
+                        'orders'   => array(
+                            'type'  => 'array',
+                            'items' => array(
+                                'type'       => 'object',
+                                'properties' => array(
+                                    'id'              => array( 'type' => 'integer' ),
+                                    'parent_order_id' => array( 'type' => 'integer' ),
+                                    'vendor_id'       => array( 'type' => 'integer' ),
+                                    'status'          => array( 'type' => 'string' ),
+                                    'total'           => array( 'type' => 'number' ),
+                                    'date_created'    => array( 'type' => array( 'string', 'null' ) ),
+                                ),
+                            ),
+                        ),
+                        'total'    => array( 'type' => 'integer' ),
+                        'page'     => array( 'type' => 'integer' ),
+                        'per_page' => array( 'type' => 'integer' ),
+                    ),
+                ),
+                'execute_callback'    => array( $this, 'list_vendor_orders' ),
+                'permission_callback' => array( $this, 'check_owner' ),
+                'meta'                => $this->read_meta(),
+            )
+        );
     }
 
     /**
@@ -803,6 +977,131 @@ class WCV_Marketplace_Abilities {
             ),
             'top_vendors' => $top_vendors,
             'period'      => $reports->get_period(),
+        );
+    }
+
+    /**
+     * Read the date range from ability input. Both dates or neither.
+     *
+     * @param array $input The ability input.
+     * @return array A date_from and date_to pair, empty when either is missing.
+     */
+    protected function date_range( $input ) {
+        if ( empty( $input['date_from'] ) || empty( $input['date_to'] ) ) {
+            return array();
+        }
+
+        return array(
+            'date_from' => sanitize_text_field( $input['date_from'] ),
+            'date_to'   => sanitize_text_field( $input['date_to'] ),
+        );
+    }
+
+    /**
+     * List commission records.
+     *
+     * @param mixed $input The ability input.
+     * @return array
+     */
+    public function list_commissions( $input ) {
+        $input              = is_array( $input ) ? $input : array();
+        list( $page, $per ) = $this->paging( $input );
+
+        $args = array_merge(
+            array(
+                'page'      => $page,
+                'per_page'  => $per,
+                'vendor_id' => isset( $input['vendor_id'] ) ? absint( $input['vendor_id'] ) : 0,
+                'order_id'  => isset( $input['order_id'] ) ? absint( $input['order_id'] ) : 0,
+                'status'    => isset( $input['status'] ) ? sanitize_key( $input['status'] ) : '',
+                'orderby'   => isset( $input['orderby'] ) ? sanitize_key( $input['orderby'] ) : 'id',
+                'order'     => isset( $input['order'] ) ? sanitize_key( $input['order'] ) : 'desc',
+            ),
+            $this->date_range( $input )
+        );
+
+        $controller  = new WCV_REST_Commissions_Controller();
+        $dp          = wc_get_price_decimals();
+        $commissions = array();
+
+        foreach ( $controller->query_items( $args ) as $row ) {
+            $commissions[] = array(
+                'id'             => (int) $row->id,
+                'order_id'       => (int) $row->order_id,
+                'vendor_id'      => (int) $row->vendor_id,
+                'product_id'     => (int) $row->product_id,
+                'total_due'      => round( (float) $row->total_due, $dp ),
+                'total_shipping' => round( (float) $row->total_shipping, $dp ),
+                'tax'            => round( (float) $row->tax, $dp ),
+                'status'         => (string) $row->status,
+                'time'           => mysql_to_rfc3339( $row->time ),
+            );
+        }
+
+        $totals = array();
+
+        foreach ( $controller->sum_payout_by_status( $args ) as $status => $sum ) {
+            $totals[ $status ] = round( $sum, $dp );
+        }
+
+        return array(
+            'commissions' => $commissions,
+            'totals'      => $totals,
+            'total'       => $controller->count_items( $args ),
+            'page'        => $page,
+            'per_page'    => $per,
+        );
+    }
+
+    /**
+     * List vendor sub-orders.
+     *
+     * @param mixed $input The ability input.
+     * @return array
+     */
+    public function list_vendor_orders( $input ) {
+        $input              = is_array( $input ) ? $input : array();
+        list( $page, $per ) = $this->paging( $input );
+
+        $controller = new WCV_REST_Orders_Controller();
+        $args       = $controller->query_args(
+            array_merge(
+                array(
+                    'page'     => $page,
+                    'per_page' => $per,
+                    'status'   => isset( $input['status'] ) ? sanitize_key( $input['status'] ) : '',
+                    'orderby'  => isset( $input['orderby'] ) ? sanitize_key( $input['orderby'] ) : 'date',
+                    'order'    => isset( $input['order'] ) ? sanitize_key( $input['order'] ) : 'desc',
+                ),
+                $this->date_range( $input )
+            )
+        );
+
+        if ( ! empty( $input['vendor_id'] ) ) {
+            $args['wcv_vendor_id'] = absint( $input['vendor_id'] );
+        }
+
+        $dp     = wc_get_price_decimals();
+        $orders = array();
+
+        foreach ( wcv_get_vendor_orders( $args ) as $order ) {
+            $date = $order->get_date_created();
+
+            $orders[] = array(
+                'id'              => $order->get_id(),
+                'parent_order_id' => $order->get_parent_id(),
+                'vendor_id'       => (int) $order->get_vendor_id(),
+                'status'          => $order->get_status(),
+                'total'           => round( (float) $order->get_total(), $dp ),
+                'date_created'    => $date ? gmdate( DATE_RFC3339, $date->getTimestamp() ) : null,
+            );
+        }
+
+        return array(
+            'orders'   => $orders,
+            'total'    => $controller->count_orders( $args ),
+            'page'     => $page,
+            'per_page' => $per,
         );
     }
 

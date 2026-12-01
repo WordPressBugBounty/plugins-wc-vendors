@@ -26,8 +26,11 @@ if ( ! $tab_exists ) {
         <nav class="nav-tab-wrapper wcv-nav-tab-wrapper">
             <?php
 
+            // Stay on the old screen when it was opened from the settings app.
+            $old_screen = class_exists( '\WCVendors\Settings\Legacy_Bridge' ) && \WCVendors\Settings\Legacy_Bridge::is_old_screen_request() ? '&' . \WCVendors\Settings\Legacy_Bridge::OLD_SCREEN_ARG . '=1' : '';
+
             foreach ( $tabs as $slug => $label ) {
-                echo '<a href="' . esc_html( admin_url( 'admin.php?page=wcv-settings&tab=' . esc_attr( $slug ) ) ) . '" class="nav-tab ' . ( $current_tab === $slug ? 'nav-tab-active' : '' ) . '">' . esc_html( $label ) . '</a>';
+                echo '<a href="' . esc_html( admin_url( 'admin.php?page=wcv-settings&tab=' . esc_attr( $slug ) . $old_screen ) ) . '" class="nav-tab ' . ( $current_tab === $slug ? 'nav-tab-active' : '' ) . '">' . esc_html( $label ) . '</a>';
             }
 
             do_action( 'wcvendors_settings_tabs' );

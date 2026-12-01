@@ -242,7 +242,8 @@ class WCV_Orders {
                 $total_orders_sql // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
             );
 
-            $per_page    = apply_filters( 'wcvendors_orders_per_page', get_option( 'wcvendors_free_orders_per_page', 10 ) );
+            $per_page    = (int) apply_filters( 'wcvendors_orders_per_page', wcv_get_orders_per_page() );
+            $per_page    = ( 0 === $per_page || $per_page < -1 ) ? wcv_get_orders_per_page() : $per_page;
             $total_pages = ceil( $total_orders / $per_page );
             $paged       = get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1;
 

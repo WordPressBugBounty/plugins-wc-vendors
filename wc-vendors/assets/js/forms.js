@@ -2,34 +2,34 @@
 This is used to init the forms on the front end.
  */
 /* global jQuery, Ink, wcv_frontend_forms */
-(function($, Ink) {
+;(function($, Ink) {
   $(window).on('load', function() {
-    validate_forms();
-    showPayoutMethod();
+    validate_forms()
+    showPayoutMethod()
     if (!$('#_wcv_vendor_enable_store_notice').is(':checked')) {
-      $('#wp-_wcv_vendor_store_notice-wrap').slideUp();
+      $('#wp-_wcv_vendor_store_notice-wrap').slideUp()
     } else {
-      $('#wp-_wcv_vendor_store_notice-wrap').slideDown();
+      $('#wp-_wcv_vendor_store_notice-wrap').slideDown()
     }
 
     $('#_wcv_vendor_enable_store_notice').click(function() {
-      $('#wp-_wcv_vendor_store_notice-wrap').slideToggle();
-    });
+      $('#wp-_wcv_vendor_store_notice-wrap').slideToggle()
+    })
 
     $('#_wcv_shipping_type').on('change', function() {
-      var selected_value = $(this).val();
-      if (selected_value == 'flat') {
-        $('#shipping-flat-rates').removeClass('hidden');
-        $('#shipping-country-rates').addClass('hidden');
-      } else if (selected_value == 'country') {
-        $('#shipping-flat-rates').addClass('hidden');
-        $('#shipping-country-rates').removeClass('hidden');
+      var selected_value = $(this).val()
+      if (selected_value === 'flat') {
+        $('#shipping-flat-rates').removeClass('hidden')
+        $('#shipping-country-rates').addClass('hidden')
+      } else if (selected_value === 'country') {
+        $('#shipping-flat-rates').addClass('hidden')
+        $('#shipping-country-rates').removeClass('hidden')
       } else {
-        $('#shipping-flat-rates').addClass('hidden');
-        $('#shipping-country-rates').addClass('hidden');
+        $('#shipping-flat-rates').addClass('hidden')
+        $('#shipping-country-rates').addClass('hidden')
       }
-    });
-  });
+    })
+  })
 
   $(window).on(
     'load',
@@ -37,52 +37,82 @@ This is used to init the forms on the front end.
     debounce(function() {
       var selected_value = wcv_frontend_forms.vendor_select
         ? $('#_wcv_shipping_type').val()
-        : wcv_frontend_forms.shipping_type;
+        : wcv_frontend_forms.shipping_type
 
       if (selected_value === 'flat') {
-        $('#shipping-flat-rates').removeClass('hidden');
-        $('#shipping-country-rates').addClass('hidden');
+        $('#shipping-flat-rates').removeClass('hidden')
+        $('#shipping-country-rates').addClass('hidden')
       } else if (selected_value === 'country') {
-        $('#shipping-flat-rates').addClass('hidden');
-        $('#shipping-country-rates').removeClass('hidden');
+        $('#shipping-flat-rates').addClass('hidden')
+        $('#shipping-country-rates').removeClass('hidden')
       } else {
-        if ('country' === wcv_frontend_forms.shipping_type) {
-          $('#shipping-flat-rates').addClass('hidden');
-          $('#shipping-country-rates').removeClass('hidden');
-        } else if ('flat' === wcv_frontend_forms.shipping_type) {
-          $('#shipping-flat-rates').removeClass('hidden');
-          $('#shipping-country-rates').addClass('hidden');
+        if (wcv_frontend_forms.shipping_type === 'country') {
+          $('#shipping-flat-rates').addClass('hidden')
+          $('#shipping-country-rates').removeClass('hidden')
+        } else if (wcv_frontend_forms.shipping_type === 'flat') {
+          $('#shipping-flat-rates').removeClass('hidden')
+          $('#shipping-country-rates').addClass('hidden')
         }
       }
     }, 100)
-  );
+  )
 
   function validate_forms() {
     window.Parsley.on(
       'form:error',
       debounce(function() {
+        var $first = $('.parsley-error:first')
+
+        if (!$first.length) {
+          return
+        }
+
+        // Open the closed product section that holds the first error.
+        var paneId = $first.closest('.tabs-content').attr('id')
+        var $title = $('.wcv-accordion-title[data-tab="' + paneId + '"]')
+
+        if ($title.length && !$title.hasClass('active')) {
+          $title.get(0).click()
+        }
+
+        // Open the closed variation or attribute row that holds the first error.
+        var $rowContent = $first.closest('.wcv-metabox-content')
+
+        if ($rowContent.length) {
+          $rowContent.show()
+          $rowContent.closest('.wcv-metabox').removeClass('closed')
+        }
+
         $('html, body').animate(
           {
-            scrollTop: $('.parsley-error:first').offset().top - 200
+            scrollTop: $first.offset().top - 200
           },
           'slow'
-        );
+        )
 
-        $('.parsley-error:first').focus();
+        var $target = $first.is(':input')
+          ? $first
+          : $first.find(':input').first()
+
+        if (!$target.length) {
+          $target = $first
+        }
+
+        $target.focus()
       }, 100)
-    );
+    )
 
     if (!$('.wcv-form').length) {
-      return;
+      return
     }
 
-    var formInstance = Ink.Common_1.getInstance('.wcv-form')[0];
+    var formInstance = Ink.Common_1.getInstance('.wcv-form')[0]
 
     if (typeof formInstance === 'undefined') {
-      return;
+      return
     }
 
-    var oldHandler = formInstance._options.onError;
+    var oldHandler = formInstance._options.onError
 
     /**
      * Custom validation error handler. Scrolls the erroring field
@@ -92,25 +122,25 @@ This is used to init the forms on the front end.
      */
     formInstance._options.onError = function(errors) {
       if (errors.length < 1) {
-        return;
+        return
       }
 
       /* Get first element with errors */
-      var $element = $(errors[0].getElement());
+      var $element = $(errors[0].getElement())
 
       /* If the element is being displayed in a tab pane, focus that tab */
-      var $pane = $element.closest('.tabs-content');
+      var $pane = $element.closest('.tabs-content')
 
       if ($pane && !$pane.hasClass('active')) {
-        var tabsInstance = Ink.Common_1.getInstance('.wcv-tabs')[0];
+        var tabsInstance = Ink.Common_1.getInstance('.wcv-tabs')[0]
 
         if (typeof tabsInstance !== 'undefined') {
-          tabsInstance.changeTab('#' + $pane.attr('id'));
+          tabsInstance.changeTab('#' + $pane.attr('id'))
         }
       }
 
       /* Scroll element into view */
-      var $group = $element.closest('.control-group');
+      var $group = $element.closest('.control-group')
 
       $('html, body').animate(
         {
@@ -119,159 +149,159 @@ This is used to init the forms on the front end.
         {
           duration: 500
         }
-      );
+      )
 
       /* Call original error handler, if any */
       if (typeof oldHandler !== 'undefined') {
-        oldHandler(errors);
+        oldHandler(errors)
       }
-    };
+    }
   }
 
   function debounce(func, wait, immediate) {
-    var timeout;
+    var timeout
     return function() {
       // eslint-disable-next-line @typescript-eslint/no-this-alias
-      var context = this,
-        args = arguments;
+      var context = this
+      var args = arguments
       var later = function() {
-        timeout = null;
+        timeout = null
         if (!immediate) {
-          func.apply(context, args);
+          func.apply(context, args)
         }
-      };
-      var callNow = immediate && !timeout;
-      clearTimeout(timeout);
-      timeout = setTimeout(later, wait);
-      if (callNow) {
-        func.apply(context, args);
       }
-    };
+      var callNow = immediate && !timeout
+      clearTimeout(timeout)
+      timeout = setTimeout(later, wait)
+      if (callNow) {
+        func.apply(context, args)
+      }
+    }
   }
 
   $('form').on('submit', function(e) {
-    var formHasError = false;
-    var htmlMessage = window.wcv_frontend_general.required_file_msg;
+    var formHasError = false
+    var htmlMessage = window.wcv_frontend_general.required_file_msg
     // Validate file uploaders
     $('.wcv-file-uploader').each(function() {
-      var fieldHasError = false;
+      var fieldHasError = false
       if ($(this).attr('required') !== undefined) {
-        var fieldId = $(this).attr('id');
-        fieldHasError = validateFileUploader(fieldId, htmlMessage);
+        var fieldId = $(this).attr('id')
+        fieldHasError = validateFileUploader(fieldId, htmlMessage)
       }
 
       var tabId = $(this)
         .closest('.tabs-content')
         .first()
-        .attr('id');
+        .attr('id')
 
       if (fieldHasError) {
-        $('a.' + tabId).addClass('parsley-error');
-        formHasError = true;
+        $('a.' + tabId).addClass('parsley-error')
+        formHasError = true
       } else {
-        $('a.' + tabId).removeClass('parsley-error');
+        $('a.' + tabId).removeClass('parsley-error')
       }
-    });
+    })
 
     if (formHasError) {
-      e.preventDefault();
+      e.preventDefault()
     }
-  });
+  })
 
   $(document).on('input change', '.wcv-file-uploader', function() {
     if ($(this).attr('required') !== undefined) {
-      var fieldId = $(this).attr('id');
-      var messageBoxId = $('#' + fieldId).data('msg-id');
+      var fieldId = $(this).attr('id')
+      var messageBoxId = $('#' + fieldId).data('msg-id')
 
       var tabId = $(this)
         .closest('.tabs-content')
         .first()
-        .attr('id');
+        .attr('id')
 
-      if ($('#' + fieldId).val() != 0 && $('#' + fieldId).val() != '') {
+      if ($('#' + fieldId).val() !== '0' && $('#' + fieldId).val() !== '') {
         $('#' + messageBoxId)
           .html('')
-          .removeClass('parsley-error');
+          .removeClass('parsley-error')
 
-        $('.' + tabId).removeClass('parsley-error');
+        $('.' + tabId).removeClass('parsley-error')
       }
     }
-  });
+  })
 
   var validateFileUploader = function(fieldId, htmlMessage) {
-    var fieldHasError = false;
-    var messageBoxId = $('#' + fieldId).data('msg-id');
-    if ($('#' + fieldId).val() == 0 || $('#' + fieldId).val() == '') {
+    var fieldHasError = false
+    var messageBoxId = $('#' + fieldId).data('msg-id')
+    if ($('#' + fieldId).val() === '0' || $('#' + fieldId).val() === '') {
       $('#' + messageBoxId)
         .html(htmlMessage)
-        .addClass('parsley-error');
-      fieldHasError = true;
+        .addClass('parsley-error')
+      fieldHasError = true
     } else {
       $('#' + messageBoxId)
         .html('')
-        .removeClass('parsley-error');
+        .removeClass('parsley-error')
     }
 
-    return fieldHasError;
-  };
+    return fieldHasError
+  }
 
   const showPayoutMethod = () => {
-    const selectedMethod = $('#wcv_commission_payout_method').val();
-    const $paypalPayoutFields = $('#wcv-paypal-payout-fields');
-    const $bankPayoutFields = $('#wcv-bank-payout-fields');
-    const $stripeConnectSection = $('#stripe-connect-vendor');
+    const selectedMethod = $('#wcv_commission_payout_method').val()
+    const $paypalPayoutFields = $('#wcv-paypal-payout-fields')
+    const $bankPayoutFields = $('#wcv-bank-payout-fields')
+    const $stripeConnectSection = $('#stripe-connect-vendor')
     switch (selectedMethod) {
       case 'paypal':
-        showPayoutMethodField($paypalPayoutFields);
-        break;
+        showPayoutMethodField($paypalPayoutFields)
+        break
       case 'bank':
-        showPayoutMethodField($bankPayoutFields);
-        break;
+        showPayoutMethodField($bankPayoutFields)
+        break
       case 'stripe-connect':
-        showPayoutMethodField($stripeConnectSection);
-        break;
+        showPayoutMethodField($stripeConnectSection)
+        break
       default:
-        hideAllPayoutFields();
-        break;
+        hideAllPayoutFields()
+        break
     }
-  };
+  }
 
   // Preferred commission payout method.
-  $('#wcv_commission_payout_method').on('change', showPayoutMethod);
+  $('#wcv_commission_payout_method').on('change', showPayoutMethod)
 
   $('#wcv_paypal_masspay_wallet').on('change', function() {
-    showSelectedWallet();
-  });
+    showSelectedWallet()
+  })
 
   const showSelectedWallet = function() {
-    const venmoWalletWrapper = $('#wcv_paypal_masspay_venmo_id_wrapper');
-    const paypalWalletWrapper = $('#wcv_paypal_masspay_email_address_wrapper');
-    const selectedWallet = $('#wcv_paypal_masspay_wallet').val();
+    const venmoWalletWrapper = $('#wcv_paypal_masspay_venmo_id_wrapper')
+    const paypalWalletWrapper = $('#wcv_paypal_masspay_email_address_wrapper')
+    const selectedWallet = $('#wcv_paypal_masspay_wallet').val()
 
     switch (selectedWallet) {
       case 'paypal':
-        $(venmoWalletWrapper).hide();
-        $(paypalWalletWrapper).show();
-        break;
+        $(venmoWalletWrapper).hide()
+        $(paypalWalletWrapper).show()
+        break
       case 'venmo':
-        $(venmoWalletWrapper).show();
-        $(paypalWalletWrapper).hide();
-        break;
+        $(venmoWalletWrapper).show()
+        $(paypalWalletWrapper).hide()
+        break
       default:
-        $(venmoWalletWrapper).hide();
-        $(paypalWalletWrapper).hide();
-        break;
+        $(venmoWalletWrapper).hide()
+        $(paypalWalletWrapper).hide()
+        break
     }
-  };
+  }
 
   const showPayoutMethodField = function($field) {
-    hideAllPayoutFields();
+    hideAllPayoutFields()
 
-    $field.show();
-  };
+    $field.show()
+  }
 
   const hideAllPayoutFields = function() {
-    $('.wcv-payout-method').hide();
-    $('.wcv_stripe_connect_container').hide();
-  };
-})(jQuery, Ink.UI);
+    $('.wcv-payout-method').hide()
+    $('.wcv_stripe_connect_container').hide()
+  }
+})(jQuery, Ink.UI)

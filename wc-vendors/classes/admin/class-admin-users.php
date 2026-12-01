@@ -501,23 +501,11 @@ class WCV_Admin_Users {
             }
         }
 
-        $users = get_users(
-            array(
-                'meta_key'   => 'pv_shop_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-                'meta_value' => isset( $_POST['pv_shop_name'] ) ? sanitize_title( wp_unslash( $_POST['pv_shop_name'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            )
-        );
-		if ( empty( $users ) || $users[0]->ID == $vendor_id ) { // phpcs:ignore
-            $shop_name = isset( $_POST['pv_shop_name'] ) ? sanitize_text_field( wp_unslash( $_POST['pv_shop_name'] ) ) : '';
-            $shop_slug = isset( $_POST['pv_shop_name'] ) ? sanitize_title( wp_unslash( $_POST['pv_shop_name'] ) ) : '';
-
-            // If sanitization results in an empty slug, use vendor ID as fallback.
-            if ( empty( $shop_slug ) ) {
-                $shop_slug = 'vendor-' . $vendor_id;
-            }
+        if ( isset( $_POST['pv_shop_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            $shop_name = sanitize_text_field( wp_unslash( $_POST['pv_shop_name'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 
             update_user_meta( $vendor_id, 'pv_shop_name', $shop_name );
-            update_user_meta( $vendor_id, 'pv_shop_slug', $shop_slug );
+            update_user_meta( $vendor_id, 'pv_shop_slug', wcv_get_unique_shop_slug( $shop_name, $vendor_id ) );
         }
 
         $paypal_address = isset( $_POST['pv_paypal'] ) ? sanitize_email( wp_unslash( $_POST['pv_paypal'] ) ) : '';
@@ -816,16 +804,7 @@ class WCV_Admin_Users {
         $shop_name = WCV_Vendors::get_vendor_shop_name( $user_id );
         update_user_meta( $user_id, 'pv_shop_name', sanitize_text_field( wp_unslash( $shop_name ) ) );
 
-        $shop_slug = sanitize_title( wp_unslash( $shop_name ) );
-        $users     = get_users(
-            array(
-                'meta_key'   => 'pv_shop_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-                'meta_value' => $shop_slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-            )
-        );
-		if ( empty( $users ) || $users[0]->ID == $user_id ) { // phpcs:ignore
-            update_user_meta( $user_id, 'pv_shop_slug', $shop_slug );
-        }
+        update_user_meta( $user_id, 'pv_shop_slug', wcv_get_unique_shop_slug( wp_unslash( $shop_name ), $user_id ) );
         update_user_meta( $user_id, 'wcv_vendor_application_submitted', 'yes' );
     }
 

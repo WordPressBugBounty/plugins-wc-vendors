@@ -3,8 +3,8 @@
  * Rate limiter for `wcvendors/v1`.
  *
  * Stores one expiring transient per fixed window. Authenticated requests key on
- * the vendor or owner plus route; the open endpoint keys on IP plus route with a
- * lower limit.
+ * the vendor or owner plus route; the open endpoint keys on IP (IPv6: the /64)
+ * plus route with a lower limit.
  *
  * @package WCVendors/RestApi
  * @since   2.7.3
@@ -32,7 +32,7 @@ class WCV_REST_Rate_Limiter {
     protected $auth_limit;
 
     /**
-     * Request budget for an open (per-IP) key within one window.
+     * Request budget for an open (per IP, IPv6: per /64) key within one window.
      *
      * @var int
      */
@@ -43,7 +43,7 @@ class WCV_REST_Rate_Limiter {
      *
      * @param int $window     Window length in seconds. Default 60.
      * @param int $auth_limit Authenticated budget per window. Default 100.
-     * @param int $open_limit Open (per-IP) budget per window. Default 20.
+     * @param int $open_limit Open (per IP, IPv6: per /64) budget per window. Default 20.
      */
     public function __construct( $window = 60, $auth_limit = 100, $open_limit = 20 ) {
         $this->window     = (int) $window;
@@ -87,7 +87,7 @@ class WCV_REST_Rate_Limiter {
     }
 
     /**
-     * Check an open (unauthenticated) request against the lower per-IP budget.
+     * Check an open (unauthenticated) request against the lower per-IP (IPv6: per /64) budget.
      *
      * @param string $route The route being requested.
      * @return true|WP_Error True when within budget, WP_Error 429 otherwise.
@@ -122,6 +122,15 @@ class WCV_REST_Rate_Limiter {
             );
         }
 
+        // Over budget: reject without another write, so a flood does not keep updating the row.
+        if ( (int) $window['count'] >= $limit ) {
+            return new WP_Error(
+                WCV_REST_Controller::ERROR_RATE_LIMITED,
+                __( 'Too many requests. Please try again later.', 'wc-vendors' ),
+                array( 'status' => 429 )
+            );
+        }
+
         ++$window['count'];
 
         // Pin the expiry to the window start, not to each request, so the window
@@ -130,21 +139,11 @@ class WCV_REST_Rate_Limiter {
         $ttl = max( 1, $window['reset'] - $now );
         set_transient( $transient, $window, $ttl );
 
-        $count = (int) $window['count'];
-
-        if ( $count > $limit ) {
-            return new WP_Error(
-                WCV_REST_Controller::ERROR_RATE_LIMITED,
-                __( 'Too many requests. Please try again later.', 'wc-vendors' ),
-                array( 'status' => 429 )
-            );
-        }
-
         return true;
     }
 
     /**
-     * Get the caller IP address.
+     * Get the caller key: the IPv4 address or the IPv6 /64 prefix.
      *
      * @return string
      */
@@ -155,6 +154,22 @@ class WCV_REST_Rate_Limiter {
 
         $ip = filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP );
 
-        return $ip ? (string) $ip : 'invalid';
+        if ( ! $ip ) {
+            return 'invalid';
+        }
+
+        if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
+            return (string) $ip;
+        }
+
+        $bin = inet_pton( $ip );
+
+        // IPv4-mapped IPv6 (::ffff:a.b.c.d) keys on the IPv4 address.
+        if ( substr( $bin, 0, 12 ) === str_repeat( "\0", 10 ) . "\xff\xff" ) {
+            return (string) inet_ntop( substr( $bin, 12, 4 ) );
+        }
+
+        // Other IPv6 addresses share one budget per /64 prefix.
+        return (string) inet_ntop( substr( $bin, 0, 8 ) . str_repeat( "\0", 8 ) );
     }
 }

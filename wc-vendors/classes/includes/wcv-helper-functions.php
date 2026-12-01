@@ -519,3 +519,202 @@ if ( ! function_exists( 'wcv_get_customer_info_capabilities' ) ) {
         );
     }
 }
+
+if ( ! function_exists( 'wcv_get_unique_shop_slug' ) ) {
+
+    /**
+     * Get a shop slug that no other user has.
+     *
+     * Falls back to vendor-{ID} for an empty name and adds shop- to a number slug.
+     * Adds -{ID}, then -{ID}-2 and up, when the slug or the username of a vendor with no slug is taken.
+     * Keeps the current slug when it is unique and is the same slug with a number suffix, such as foo-2.
+     *
+     * @since 2.7.4
+     *
+     * @param string $name      The shop name.
+     * @param int    $vendor_id The vendor ID.
+     *
+     * @return string
+     */
+    function wcv_get_unique_shop_slug( $name, $vendor_id ) {
+
+        $vendor_id = (int) $vendor_id;
+        $slug      = sanitize_title( $name );
+
+        if ( empty( $slug ) ) {
+            $slug = 'vendor-' . $vendor_id;
+        } elseif ( is_numeric( $slug ) ) {
+            // A number slug would match a user ID in get_vendor_id().
+            $slug = 'shop-' . $slug;
+        }
+
+        $is_taken = function ( $value ) use ( $vendor_id ) {
+            $login_user = get_user_by( 'login', $value );
+            // A vendor with no slug owns this URL by username.
+            if ( $login_user && (int) $login_user->ID !== $vendor_id
+                && '' === (string) get_user_meta( $login_user->ID, 'pv_shop_slug', true )
+                && WCV_Vendors::is_vendor( $login_user->ID ) ) {
+                return true;
+            }
+
+            return ! empty(
+                get_users(
+                    array(
+                        'meta_key'   => 'pv_shop_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+                        'meta_value' => $value, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                        'exclude'    => array( $vendor_id ),
+                        'fields'     => 'ID',
+                        'number'     => 1,
+                    )
+                )
+            );
+        };
+
+        if ( ! $is_taken( $slug ) ) {
+            return $slug;
+        }
+
+        $current = (string) get_user_meta( $vendor_id, 'pv_shop_slug', true );
+
+        if ( preg_match( '/^' . preg_quote( $slug, '/' ) . '-\\d+$/', $current ) && ! $is_taken( $current ) ) {
+            return $current;
+        }
+
+        $candidate = $slug . '-' . $vendor_id;
+
+        for ( $i = 2; $is_taken( $candidate ); $i++ ) {
+            $candidate = $slug . '-' . $vendor_id . '-' . $i;
+        }
+
+        return $candidate;
+    }
+}
+
+if ( ! function_exists( 'wcv_get_dashboard_heading_pages' ) ) {
+    /**
+     * Dashboard pages that can have a custom heading, keyed by slug.
+     *
+     * Shared by the settings registry and the legacy Display tab.
+     *
+     * @since 2.7.4
+     *
+     * @return array
+     */
+    function wcv_get_dashboard_heading_pages() {
+        $builtin = array(
+            'product'  => array(
+                'slug'  => 'product',
+                'label' => __( 'Products', 'wc-vendors' ),
+            ),
+            'order'    => array(
+                'slug'  => 'order',
+                'label' => __( 'Orders', 'wc-vendors' ),
+            ),
+            'reports'  => array(
+                'slug'  => 'reports',
+                'label' => __( 'Reports', 'wc-vendors' ),
+            ),
+            'settings' => array(
+                'slug'  => 'settings',
+                'label' => __( 'Settings', 'wc-vendors' ),
+            ),
+        );
+
+        $pages = array( 'home' => __( 'Dashboard', 'wc-vendors' ) );
+
+        foreach ( apply_filters( 'wcv_dashboard_urls', $builtin ) as $key => $page ) {
+            if ( isset( $page['label'] ) ) {
+                $slug           = isset( $page['slug'] ) ? $page['slug'] : $key;
+                $pages[ $slug ] = $page['label'];
+            }
+        }
+
+        return $pages;
+    }
+}
+
+if ( ! function_exists( 'wcv_get_avatar_sources' ) ) {
+    /**
+     * Avatar sources a vendor avatar can use, keyed by the stored value.
+     *
+     * Shared by the settings registry and the legacy Display tab.
+     *
+     * @since 2.7.4
+     *
+     * @return array
+     */
+    function wcv_get_avatar_sources() {
+        return apply_filters(
+            'wcvendors_avatar_source',
+            array(
+                'gravatar'         => __( 'Site default avatar', 'wc-vendors' ),
+                'mystery'          => __( 'Mystery Person', 'wc-vendors' ),
+                'blank'            => __( 'Blank', 'wc-vendors' ),
+                'gravatar_default' => __( 'Gravatar Logo', 'wc-vendors' ),
+                'identicon'        => __( 'Identicon (Generated)', 'wc-vendors' ),
+                'wavatar'          => __( 'Wavatar (Generated)', 'wc-vendors' ),
+                'monsterid'        => __( 'MonsterID (Generated)', 'wc-vendors' ),
+                'retro'            => __( 'Retro (Generated)', 'wc-vendors' ),
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'wcv_get_product_type_options' ) ) {
+    /**
+     * Product type options that can be hidden from vendors.
+     *
+     * Shared by the settings registry and the legacy Capabilities tab.
+     *
+     * @since 2.7.4
+     *
+     * @return array
+     */
+    function wcv_get_product_type_options() {
+        return array(
+            'virtual'      => __( 'Virtual', 'wc-vendors' ),
+            'downloadable' => __( 'Downloadable', 'wc-vendors' ),
+        );
+    }
+}
+
+if ( ! function_exists( 'wcv_get_product_data_tabs' ) ) {
+    /**
+     * Product data tabs that can be hidden from vendors.
+     *
+     * Shared by the settings registry and the legacy Capabilities tab.
+     *
+     * @since 2.7.4
+     *
+     * @return array
+     */
+    function wcv_get_product_data_tabs() {
+        return apply_filters(
+            'wcvendors_capability_product_data_tabs',
+            array(
+                'general'        => __( 'General', 'wc-vendors' ),
+                'inventory'      => __( 'Inventory', 'wc-vendors' ),
+                'shipping'       => __( 'Shipping', 'wc-vendors' ),
+                'linked_product' => __( 'Linked Products', 'wc-vendors' ),
+                'attributes'     => __( 'Attributes', 'wc-vendors' ),
+                'variations'     => __( 'Variations', 'wc-vendors' ),
+                'advanced'       => __( 'Advanced', 'wc-vendors' ),
+            )
+        );
+    }
+}
+
+if ( ! function_exists( 'wcv_get_orders_per_page' ) ) {
+    /**
+     * Get the Orders per page setting for the vendor orders views.
+     *
+     * @since 2.7.4
+     *
+     * @return int The saved value, or 20 when it is empty or 0.
+     */
+    function wcv_get_orders_per_page() {
+        $per_page = absint( get_option( 'wcvendors_orders_per_page', 20 ) );
+
+        return $per_page > 0 ? $per_page : 20;
+    }
+}

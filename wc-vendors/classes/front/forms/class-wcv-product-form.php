@@ -563,7 +563,8 @@ class WCV_Product_Form {
         $tag_ids = array();
 
         foreach ( $tags as $tag ) {
-            $tag_ids[ $tag->term_id ] = wp_kses_post( html_entity_decode( $tag->name ) );
+            // Plain text. The select helper escapes it and select2 escapes it again on render.
+            $tag_ids[ $tag->term_id ] = html_entity_decode( $tag->name, ENT_QUOTES, 'UTF-8' );
         }
 
         $required_field = wc_string_to_bool( wcv_get_pro_option( 'wcvendors_required_product_basic_tags', 'no' ) ) ? array(
@@ -588,10 +589,6 @@ class WCV_Product_Form {
         }
 
         $custom_attributes = array_merge( $custom_attributes, $required_field );
-
-        foreach ( $tags as $tag ) {
-            $tag_ids[ $tag->term_id ] = wp_kses_post( html_entity_decode( $tag->name ) );
-        }
 
         WCV_Form_Helper::select(
             apply_filters(
@@ -1513,7 +1510,7 @@ class WCV_Product_Form {
 
         if ( ! wc_string_to_bool( wcv_get_pro_option( 'wcvendors_hide_product_inventory_manage_inventory', 'no' ) ) && ! wc_string_to_bool( wcv_get_pro_option( 'wcvendors_hide_product_inventory_stock_status', 'no' ) ) ) {
 
-            $custom_attributes = ! wc_string_to_bool( wcv_get_pro_option( 'wcvendors_required_product_inventory_stock_status', 'no' ) ) ? array(
+            $custom_attributes = wc_string_to_bool( wcv_get_pro_option( 'wcvendors_required_product_inventory_stock_status', 'no' ) ) ? array(
                 'required'                   => '',
                 'data-parsley-error-message' => __( 'Stock status is required.', 'wc-vendors' ),
             ) : array();

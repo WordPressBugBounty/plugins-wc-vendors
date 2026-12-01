@@ -864,18 +864,34 @@ class WCV_Product_Controller {
 
             $post_tags = is_array( $_POST['product_tags'] ) ? $_POST['product_tags'] : array(); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 
-            $post_tags = array_map( 'sanitize_text_field', $post_tags );
+            // Check the raw tag too, because sanitize_text_field() removes tags before the check.
+            $raw_tags  = wp_unslash( $post_tags );
+            $post_tags = array_map( 'sanitize_text_field', $raw_tags );
 
-            $tags = array();
+            $tags          = array();
+            $rejected_tags = false;
 
-            foreach ( $post_tags as $post_tag ) {
-                $existing_tag = get_term( $post_tag, 'product_tag' );
+            foreach ( $post_tags as $index => $post_tag ) {
+                if ( ! is_string( $post_tag ) || '' === $post_tag ) {
+                    continue;
+                }
 
-				if ( $existing_tag != null ) { //phpcs:ignore
+                $existing_tag = is_numeric( $post_tag ) ? get_term( absint( $post_tag ), 'product_tag' ) : null;
+
+                if ( $existing_tag instanceof \WP_Term ) {
                     $tags[] = $existing_tag->slug;
                 } elseif ( $allow_create_tags ) {
-                    $tags[] = $post_tag;
+                    if ( self::is_safe_term_name( $raw_tags[ $index ], 'product_tag' ) && self::is_safe_term_name( $post_tag, 'product_tag' ) ) {
+                        // wp_set_post_terms() expects slashed data, wp_insert_term() unslashes it again.
+                        $tags[] = wp_slash( $post_tag );
+                    } else {
+                        $rejected_tags = true;
+                    }
                 }
+            }
+
+            if ( $rejected_tags ) {
+                wc_add_notice( __( 'Some tags were not saved. Tags cannot contain HTML.', 'wc-vendors' ), 'error' );
             }
 
             $tags = array_unique( $tags );
@@ -894,6 +910,11 @@ class WCV_Product_Controller {
             foreach ( $wcv_custom_hidden_tax as $taxonomy => $data ) {
 
                 $taxonomy = str_replace( '_wcv_custom_taxonomy_', '', $taxonomy );
+
+                if ( ! self::is_custom_product_taxonomy( $taxonomy ) ) {
+                    continue;
+                }
+
                 $tax_data = array_unique( $data );
                 $tax_data = array_map( 'intval', $tax_data );
 
@@ -908,6 +929,11 @@ class WCV_Product_Controller {
             foreach ( $wcv_custom_tax as $taxonomy => $data ) {
 
                 $taxonomy = str_replace( 'wcv_custom_taxonomy_', '', $taxonomy );
+
+                if ( ! self::is_custom_product_taxonomy( $taxonomy ) ) {
+                    continue;
+                }
+
                 $tax_data = array_unique( $data );
                 $tax_data = array_map( 'intval', $tax_data );
 
@@ -927,13 +953,19 @@ class WCV_Product_Controller {
                 // Hidden.
                 if ( ! array_key_exists( $taxonomy, $wcv_custom_hidden_tax ) ) {
                     $taxonomy = str_replace( '_wcv_custom_taxonomy_', '', $taxonomy );
-                    wp_set_object_terms( $product_id, null, $taxonomy );
+
+                    if ( self::is_custom_product_taxonomy( $taxonomy ) ) {
+                        wp_set_object_terms( $product_id, null, $taxonomy );
+                    }
                 }
 
                 // Not hidden.
                 if ( ! array_key_exists( $taxonomy, $wcv_custom_tax ) ) {
                     $taxonomy = str_replace( 'wcv_custom_taxonomy_', '', $taxonomy );
-                    wp_set_object_terms( $product_id, null, $taxonomy );
+
+                    if ( self::is_custom_product_taxonomy( $taxonomy ) ) {
+                        wp_set_object_terms( $product_id, null, $taxonomy );
+                    }
                 }
             }
         }
@@ -1189,8 +1221,19 @@ class WCV_Product_Controller {
         do_action( 'wcvendors_before_product_save_attributes', $post_id );
 
         // Save Attributes.
-        $attributes      = array();
-        $hide_attributes = wc_string_to_bool( get_option( 'wcvendors_hide_product_basic_attributes', 'no' ) ) && $this->is_pro_active;
+        $attributes          = array();
+        $existing_attributes = get_post_meta( $post_id, '_product_attributes', true );
+        $hide_attributes     = wc_string_to_bool( get_option( 'wcvendors_hide_product_basic_attributes', 'no' ) ) && $this->is_pro_active;
+
+        // Keep stored entries for taxonomies that are not product attributes. The form cannot post them.
+        if ( is_array( $existing_attributes ) ) {
+            foreach ( $existing_attributes as $attribute_key => $attribute ) {
+                if ( is_array( $attribute ) && ! empty( $attribute['is_taxonomy'] ) && isset( $attribute['name'] ) && is_string( $attribute['name'] ) && taxonomy_exists( $attribute['name'] ) && ! self::is_attribute_taxonomy( $attribute['name'] ) ) {
+                    $attribute['position']        = isset( $attribute['position'] ) ? absint( $attribute['position'] ) : 0;
+                    $attributes[ $attribute_key ] = $attribute;
+                }
+            }
+        }
 
         if ( isset( $_POST['attribute_names'] ) && isset( $_POST['attribute_values'] ) ) {
 
@@ -1207,21 +1250,34 @@ class WCV_Product_Controller {
             $attribute_position      = isset( $_POST['attribute_position'] ) ? $_POST['attribute_position'] : array(); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
             $attribute_names_max_key = max( array_keys( $attribute_names ) );
 
+            // Only WooCommerce attribute taxonomies are accepted, and new terms need permission.
+            $can_create_terms   = current_user_can( 'manage_product_terms' ) || wc_string_to_bool( wcv_get_pro_option( 'wcvendors_allow_vendor_attribute_terms', 'no' ) );
+            $rejected_markup    = false;
+            $rejected_new_terms = false;
+
             $pos = 0;
 
             for ( $i = 0; $i <= $attribute_names_max_key; $i++ ) {
 
-                if ( ! $attribute_names[ $i ] ) {
+                if ( empty( $attribute_names[ $i ] ) || ! is_string( $attribute_names[ $i ] ) ) {
                     continue;
                 }
 
                 $is_visible   = isset( $attribute_visibility[ $i ] ) ? 1 : 0;
                 $is_variation = isset( $attribute_variation[ $i ] ) ? 1 : 0;
-                $is_taxonomy  = $attribute_is_taxonomy[ $i ] ? 1 : 0;
+                $is_taxonomy  = ! empty( $attribute_is_taxonomy[ $i ] ) ? 1 : 0;
 
                 if ( $is_taxonomy ) {
 
+                    // Non-attribute taxonomies are kept from the stored entries above, never written here.
+                    if ( ! self::is_attribute_taxonomy( $attribute_names[ $i ] ) ) {
+                        continue;
+                    }
+
+                    $attribute_taxonomy = $attribute_names[ $i ];
+
                     $values_are_slugs = false;
+                    $raw_values       = array();
 
                     if ( isset( $attribute_values[ $i ] ) ) {
 
@@ -1232,7 +1288,9 @@ class WCV_Product_Controller {
 
                             // Text based attributes - Posted values are term names - don't change to slugs.
                         } else {
-                            $values = array_map( 'stripslashes', array_map( 'strip_tags', explode( WC_DELIMITER, $attribute_values[ $i ] ) ) );
+                            // Keep the unstripped values to check new term names for markup.
+                            $raw_values = array_map( 'stripslashes', explode( WC_DELIMITER, $attribute_values[ $i ] ) );
+                            $values     = array_map( 'stripslashes', array_map( 'strip_tags', explode( WC_DELIMITER, $attribute_values[ $i ] ) ) );
                         }
 
                         // Remove empty items in the array.
@@ -1242,24 +1300,57 @@ class WCV_Product_Controller {
                         $values = array();
                     }
 
-                    // Update post terms.
-                    if ( taxonomy_exists( $attribute_names[ $i ] ) ) {
+                    // Text attributes only offer a free text input, so typed values may become new terms.
+                    $allow_new_term = ! $values_are_slugs && ( $can_create_terms || self::is_text_attribute_taxonomy( $attribute_taxonomy ) );
 
-                        foreach ( $values as $key => $value ) {
-                            $term = get_term_by( $values_are_slugs ? 'slug' : 'name', trim( $value ), $attribute_names[ $i ] );
+                    // Update post terms. Values that do not resolve to a term ID are dropped,
+                    // because wp_set_object_terms() creates a term for every string it is given.
+                    foreach ( $values as $key => $value ) {
+                        $value = trim( $value );
 
-                            if ( $term ) {
-                                $values[ $key ] = intval( $term->term_id );
-                            } else {
-                                $term = wp_insert_term( trim( $value ), $attribute_names[ $i ] );
-                                if ( isset( $term->term_id ) ) {
-                                    $values[ $key ] = intval( $term->term_id );
-                                }
-                            }
+                        if ( '' === $value ) {
+                            unset( $values[ $key ] );
+                            continue;
                         }
 
-                        wp_set_object_terms( $post_id, $values, $attribute_names[ $i ] );
+                        $term = get_term_by( $values_are_slugs ? 'slug' : 'name', $value, $attribute_taxonomy );
+
+                        // A typed value can also match an existing term by its slug.
+                        if ( ! $term && ! $values_are_slugs ) {
+                            $term = get_term_by( 'slug', sanitize_title( $value ), $attribute_taxonomy );
+                        }
+
+                        if ( $term ) {
+                            $values[ $key ] = intval( $term->term_id );
+                            continue;
+                        }
+
+                        unset( $values[ $key ] );
+
+                        if ( ! $allow_new_term ) {
+                            // An unknown slug from a select field is not a request for a new term.
+                            $rejected_new_terms = $rejected_new_terms || ! $values_are_slugs;
+                            continue;
+                        }
+
+                        $raw_value = isset( $raw_values[ $key ] ) ? trim( $raw_values[ $key ] ) : $value;
+
+                        if ( ! self::is_safe_term_name( $value, $attribute_taxonomy ) || ! self::is_safe_term_name( $raw_value, $attribute_taxonomy ) ) {
+                            $rejected_markup = true;
+                            continue;
+                        }
+
+                        // wp_insert_term() expects slashed data.
+                        $term = wp_insert_term( wp_slash( $value ), $attribute_taxonomy );
+
+                        if ( ! is_wp_error( $term ) ) {
+                            $values[ $key ] = intval( $term['term_id'] );
+                        }
                     }
+
+                    $values = array_values( array_map( 'intval', $values ) );
+
+                    wp_set_object_terms( $post_id, $values, $attribute_taxonomy );
 
                     if ( ! empty( $values ) ) {
                         // Add attribute to array, but don't set values.
@@ -1293,11 +1384,19 @@ class WCV_Product_Controller {
                 }
             } // end forloop.
 
+            if ( $rejected_markup ) {
+                wc_add_notice( __( 'Some attribute values were not saved. Attribute terms cannot contain HTML.', 'wc-vendors' ), 'error' );
+            }
+
+            if ( $rejected_new_terms ) {
+                wc_add_notice( __( 'Some attribute values were not saved. You do not have permission to add new attribute terms.', 'wc-vendors' ), 'error' );
+            }
+
             uasort( $attributes, 'WC_Vendors\Classes\Includes\attributes_cmp' );
 
             update_post_meta( $post_id, '_product_attributes', $attributes );
         } elseif ( ! $hide_attributes ) {
-            update_post_meta( $post_id, '_product_attributes', array() );
+            update_post_meta( $post_id, '_product_attributes', $attributes );
         }
 
         do_action( 'wcvendors_before_product_save_prices', $post_id );
@@ -2063,14 +2162,137 @@ class WCV_Product_Controller {
 
         if ( $posts ) {
             foreach ( $posts as $post ) {
-                $product                 = wc_get_product( $post );
-                $found_products[ $post ] = rawurldecode( $product->get_formatted_name() );
+                // Plain text. Decode first, so encoded tags are removed too.
+                $product = wc_get_product( $post );
+                $name    = html_entity_decode( rawurldecode( $product->get_formatted_name() ), ENT_QUOTES, 'UTF-8' );
+
+                // Remove tags until none is left, but keep a "<" that opens no tag, such as "I <3 cats".
+                do {
+                    $previous = $name;
+                    $name     = preg_replace( '/<\/?[a-z!?][^>]*>?/i', '', $previous );
+                } while ( $name !== $previous );
+
+                $found_products[ $post ] = $name;
             }
         }
 
         $found_products = apply_filters( 'woocommerce_json_search_found_products', $found_products );
 
         wp_send_json( $found_products );
+    }
+
+    /**
+     * Check that a new term name holds no markup, including entity-encoded markup.
+     *
+     * The name is checked as sent and as WordPress stores it, because the term
+     * sanitization can rebuild an entity. Pass the name to wp_insert_term() with wp_slash().
+     *
+     * @since 2.7.4
+     *
+     * @param string $name     The unslashed term name to check.
+     * @param string $taxonomy The taxonomy of the new term.
+     *
+     * @return bool True when the name is safe to store.
+     */
+    public static function is_safe_term_name( $name, $taxonomy = 'product_tag' ) {
+
+        if ( ! is_string( $name ) || '' === trim( $name ) ) {
+            return false;
+        }
+
+        $stored = wp_unslash( sanitize_term_field( 'name', wp_slash( $name ), 0, $taxonomy, 'db' ) );
+
+        return self::is_plain_text( $name ) && self::is_plain_text( $stored );
+    }
+
+    /**
+     * Check that a text holds no markup once its entities are decoded.
+     *
+     * The text is decoded up to 5 times, so "&amp;lt;b&amp;gt;" is caught too. Entities
+     * for "<" and ">" that have no semicolon are rejected, because browsers decode them.
+     *
+     * @since 2.7.4
+     *
+     * @param string $text The text to check.
+     *
+     * @return bool
+     */
+    private static function is_plain_text( $text ) {
+
+        $decoded = trim( $text );
+
+        for ( $pass = 0; $pass < 5; $pass++ ) {
+            $previous = $decoded;
+            $decoded  = html_entity_decode( $previous, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+            if ( $decoded === $previous ) {
+                break;
+            }
+        }
+
+        $decoded = trim( $decoded );
+
+        // Still changing after the last pass means the text is nested too deep to trust.
+        $is_stable = html_entity_decode( $decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) === $decoded;
+
+        // Browsers also decode "<" and ">" entities that have no semicolon. PHP does not.
+        $has_open_entity = (bool) preg_match( '/&(?:lt|gt|LT|GT)|&#0*(?:60|62)(?![0-9])|&#[xX]0*3[cCeE](?![0-9a-fA-F])/', $decoded );
+
+        return $is_stable && '' !== $decoded && ! $has_open_entity && wp_strip_all_tags( $decoded ) === $decoded;
+    }
+
+    /**
+     * Check if a taxonomy is a registered WooCommerce product attribute taxonomy.
+     *
+     * @since 2.7.4
+     *
+     * @param string $taxonomy The taxonomy name, for example pa_color.
+     *
+     * @return bool
+     */
+    private static function is_attribute_taxonomy( $taxonomy ) {
+
+        return is_string( $taxonomy ) && in_array( $taxonomy, wc_get_attribute_taxonomy_names(), true ) && taxonomy_exists( $taxonomy );
+    }
+
+    /**
+     * Check if a custom taxonomy field can set the terms of a product.
+     *
+     * Taxonomies that have their own save handler or no admin UI are not accepted.
+     *
+     * @since 2.7.4
+     *
+     * @param string $taxonomy The taxonomy name.
+     *
+     * @return bool
+     */
+    private static function is_custom_product_taxonomy( $taxonomy ) {
+
+        $reserved = array( 'product_visibility', 'product_type', 'product_cat', 'product_tag', 'product_shipping_class' );
+
+        $tax = is_string( $taxonomy ) ? get_taxonomy( $taxonomy ) : false;
+
+        return $tax
+            && $tax->show_ui
+            && is_object_in_taxonomy( 'product', $taxonomy )
+            && ! in_array( $taxonomy, $reserved, true )
+            && 0 !== strpos( $taxonomy, 'pa_' );
+    }
+
+    /**
+     * Check if an attribute taxonomy uses the free text input type.
+     *
+     * @since 2.7.4
+     *
+     * @param string $taxonomy The attribute taxonomy name, for example pa_color.
+     *
+     * @return bool
+     */
+    private static function is_text_attribute_taxonomy( $taxonomy ) {
+
+        global $wc_product_attributes;
+
+        return isset( $wc_product_attributes[ $taxonomy ]->attribute_type ) && 'text' === $wc_product_attributes[ $taxonomy ]->attribute_type;
     }
 
     /**
@@ -2111,7 +2333,7 @@ class WCV_Product_Controller {
 
             foreach ( $tags as $tag ) {
                 $product_tag        = get_term( $tag, $tag_taxonomy );
-                $found_tags[ $tag ] = rawurldecode( $product_tag->name );
+                $found_tags[ $tag ] = html_entity_decode( $product_tag->name, ENT_QUOTES, 'UTF-8' );
             }
         }
 
@@ -2512,6 +2734,10 @@ class WCV_Product_Controller {
             'is_taxonomy'  => '' !== $taxo ? 1 : 0,
         );
 
+        if ( '' !== $taxo && ( ! self::is_attribute_taxonomy( $taxo ) || ! isset( $wc_product_attributes[ $taxo ] ) ) ) {
+            die( -1 );
+        }
+
         if ( '' !== $taxo ) {
             $attribute_taxonomy = $wc_product_attributes[ $taxo ];
             $metabox_class[]    = 'taxonomy';
@@ -2545,7 +2771,7 @@ class WCV_Product_Controller {
 
         check_ajax_referer( 'wcv-add-attribute', 'security' );
 
-        if ( ! $attribute_terms_allowed ) {
+        if ( ! $attribute_terms_allowed || ! \WCV_Vendors::is_vendor( get_current_user_id() ) ) {
 
             wp_send_json(
                 array(
@@ -2556,11 +2782,22 @@ class WCV_Product_Controller {
         }
 
         $taxonomy = isset( $_POST['taxonomy'] ) ? sanitize_text_field( wp_unslash( $_POST['taxonomy'] ) ) : '';
-        $term     = isset( $_POST['term'] ) ? sanitize_text_field( wp_unslash( $_POST['term'] ) ) : '';
+        $raw_term = isset( $_POST['term'] ) && is_string( $_POST['term'] ) ? wp_unslash( $_POST['term'] ) : '';
+        $term     = sanitize_text_field( $raw_term );
 
-        if ( taxonomy_exists( $taxonomy ) ) {
+        if ( self::is_attribute_taxonomy( $taxonomy ) ) {
 
-            $result = wp_insert_term( $term, $taxonomy );
+            // Check the raw term too, because sanitize_text_field() removes tags before the check.
+            if ( ! self::is_safe_term_name( $raw_term, $taxonomy ) || ! self::is_safe_term_name( $term, $taxonomy ) ) {
+                wp_send_json(
+                    array(
+                        'error' => __( 'Attribute terms cannot contain HTML.', 'wc-vendors' ),
+                    )
+                );
+            }
+
+            // wp_insert_term() expects slashed data.
+            $result = wp_insert_term( wp_slash( $term ), $taxonomy );
 
             if ( is_wp_error( $result ) ) {
                 wp_send_json(

@@ -1,0 +1,25 @@
+{
+  "src/components/SettingsShell.css": {
+    "file": "assets/SettingsShell-b0973c27.css",
+    "src": "src/components/SettingsShell.css"
+  },
+  "src/components/SettingsShell.vue": {
+    "css": [
+      "assets/SettingsShell-b0973c27.css"
+    ],
+    "file": "components/SettingsShell.e04c3c62.js",
+    "imports": [
+      "src/main.ts"
+    ],
+    "isDynamicEntry": true,
+    "src": "src/components/SettingsShell.vue"
+  },
+  "src/main.ts": {
+    "dynamicImports": [
+      "src/components/SettingsShell.vue"
+    ],
+    "file": "main.de7bc3d1.js",
+    "isEntry": true,
+    "src": "src/main.ts"
+  }
+}

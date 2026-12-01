@@ -587,7 +587,7 @@ class Usage {
         $allow_usage = get_option( self::USAGE_ALLOW, 'no' );
         $is_allowed  = 'yes' === $allow_usage;
 
-        if ( $this->has_paid_plugin_active() ) {
+        if ( self::has_paid_plugin_active() ) {
             $is_allowed = apply_filters( 'wcvendors_is_tracking_allowed', true );
         }
         return $is_allowed;
@@ -601,7 +601,7 @@ class Usage {
      *
      * @return bool True if paid plugin is active, false otherwise.
      */
-    public function has_paid_plugin_active() {
+    public static function has_paid_plugin_active() {
         if ( ! function_exists( 'is_plugin_active' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
@@ -683,7 +683,7 @@ class Usage {
      * @version 2.5.0
      */
     private function _hide_notice_if_pro_active() {
-        if ( $this->has_paid_plugin_active() ) {
+        if ( self::has_paid_plugin_active() ) {
             $is_dimissed = get_option( 'wcvendors_dismissed_notice_usage_tracking', 'no' );
 
             if ( 'yes' !== $is_dimissed ) {
@@ -709,7 +709,7 @@ class Usage {
      * @access public
      */
     public function run() {
-        if ( ! $this->has_paid_plugin_active() ) {
+        if ( ! self::has_paid_plugin_active() ) {
             $is_allowed = get_option( self::USAGE_ALLOW, 'no' );
 
             if ( 'yes' !== $is_allowed ) {

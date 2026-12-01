@@ -63,9 +63,9 @@ if ( ! class_exists( 'WCVendors_Settings_Advanced', false ) ) :
 
 						// Advanced Options
 						array(
-							'title' => __( 'Plugin Uninstall Options', 'wc-vendors' ),
+							'title' => __( 'Data management', 'wc-vendors' ),
 							'type'  => 'title',
-							'desc'  => __( 'These options are effective when uninstalling the plugin. If "Delete All Data" is checked all this plugin\'s data will be removed, uncheck it to choose what to delete when uninstalling the plugin.', 'wc-vendors' ),
+							'desc'  => __( 'These options run when you deactivate the plugin. If "Delete All Data" is checked, all of this plugin\'s data is removed. Uncheck it to choose what to delete when you deactivate the plugin.', 'wc-vendors' ),
 							'id'    => 'advanced_options',
 						),
 						array(
@@ -84,7 +84,7 @@ if ( ! class_exists( 'WCVendors_Settings_Advanced', false ) ) :
 						),
 						array(
 							'title'   => __( 'Delete Settings Options', 'wc-vendors' ),
-							'desc'    => __( 'Delete all plugin options when uninstalling the plugin.', 'wc-vendors' ),
+							'desc'    => __( 'Delete all plugin options when you deactivate the plugin.', 'wc-vendors' ),
 							'id'      => 'wcvendors_uninstall_delete_settings_options',
 							'default' => 'no',
 							'type'    => 'checkbox',

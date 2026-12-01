@@ -42,7 +42,6 @@ class WCV_Admin_Setup {
         add_action( 'admin_init', array( $this, 'export_paypal_masspay' ) );
         add_action( 'admin_init', array( $this, 'mark_all_paid' ) );
         add_filter( 'woocommerce_screen_ids', array( $this, 'wcv_screen_ids' ) );
-        add_action( 'wcvendors_update_options_capabilities', array( $this, 'update_vendor_role' ) );
 
         add_filter( 'woocommerce_inventory_settings', array( $this, 'add_vendor_stock_notification' ) );
     }
@@ -459,8 +458,11 @@ class WCV_Admin_Setup {
 
     /**
      * Update the vendor role based on the capabilities saved.
+     *
+     * Hooked on `wcvendors_update_options_capabilities` in the bootstrap, so it
+     * runs on a REST save too.
      */
-    public function update_vendor_role() {
+    public static function update_vendor_role() {
 
         $can_add         = wc_string_to_bool( get_option( 'wcvendors_capability_products_enabled', 'no' ) );
         $can_edit        = wc_string_to_bool( get_option( 'wcvendors_capability_products_edit', 'no' ) );

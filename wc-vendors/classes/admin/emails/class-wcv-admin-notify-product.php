@@ -61,7 +61,7 @@ if ( ! class_exists( 'WCVendors_Admin_Notify_Product' ) ) :
 			$this->description = sprintf(
 				/* translators: %s vendor name */
                 __( 'Notification is sent to chosen recipient(s) when a %s submits a product for approval.', 'wc-vendors' ),
-                wcv_get_vendor_name()
+                wcv_get_vendor_name( true, false )
             );
 			$this->template_html  = 'emails/admin-notify-product.php';
 			$this->template_plain = 'emails/plain/admin-notify-product.php';

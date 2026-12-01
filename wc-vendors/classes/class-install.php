@@ -47,6 +47,10 @@ class WCVendors_Install {
                 'wcv_clear_reports_cache',
                 'wcv_dedupe_commission_rows',
             ),
+            '2.7.4'  => array(
+                'wcv_fix_shop_slugs',
+                'wcv_delete_invalid_product_commission_rates',
+            ),
         );
 
 

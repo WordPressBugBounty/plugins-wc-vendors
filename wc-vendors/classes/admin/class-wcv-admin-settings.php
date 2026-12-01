@@ -304,6 +304,9 @@ class WCVendors_Admin_Settings extends WC_Admin_Settings {
                 case 'multiselect':
                     $option_value = self::get_option( $value['id'], $value['default'] );
 
+                    // Drop the Select2 clear icon on single selects that have no empty option.
+                    $select_class = 'select' === $value['type'] && ! isset( $value['options'][''] ) ? str_replace( 'wc-enhanced-select-nostd', 'wc-enhanced-select', $value['class'] ) : $value['class'];
+
                     ?>
                     <tr valign="top">
                         <th scope="row" class="titledesc">
@@ -316,7 +319,7 @@ class WCVendors_Admin_Settings extends WC_Admin_Settings {
                                 name="<?php echo esc_attr( $value['id'] ); ?><?php echo ( 'multiselect' === $value['type'] ) ? '[]' : ''; ?>"
                                 id="<?php echo esc_attr( $value['id'] ); ?>"
                                 style="<?php echo esc_attr( $value['css'] ); ?>"
-                                class="<?php echo esc_attr( $value['class'] ); ?>"
+                                class="<?php echo esc_attr( $select_class ); ?>"
                                 <?php self::build_custom_attribute( $custom_attributes ); ?>
                                 <?php echo ( 'multiselect' === $value['type'] ) ? 'multiple="multiple"' : ''; ?>
                                 >

@@ -228,6 +228,12 @@ class WCVendors_Admin_Menus {
             array( $this, 'settings_page' )
         );
 
+        // The legacy bootstrap does not load the settings registry.
+        if ( class_exists( '\WCVendors\Settings\Legacy_Redirect' ) ) {
+            // Read the old tabs before the first registry build of the request.
+            add_action( 'load-' . $settings_page, array( \WCVendors\Settings\Legacy_Bridge::class, 'refresh' ), 4 );
+            add_action( 'load-' . $settings_page, array( \WCVendors\Settings\Legacy_Redirect::class, 'maybe_redirect' ), 5 );
+        }
         add_action( 'load-' . $settings_page, array( $this, 'settings_page_init' ) );
     }
 
@@ -262,12 +268,34 @@ class WCVendors_Admin_Menus {
             WCVendors_Admin_Settings::add_message( stripslashes( $_GET['wcv_message'] ) );
         }
         // phpcs:enable
+
+        // The legacy bootstrap does not load the settings registry.
+        if ( class_exists( '\WCVendors\Settings\Legacy_Bridge' ) ) {
+            \WCVendors\Settings\Legacy_Bridge::maybe_redirect_tab();
+        }
     }
 
     /**
      * Settings Page
      */
     public function settings_page() {
+        global $current_tab;
+
+        // The legacy bootstrap does not load the settings registry, so it shows the old screen.
+        if ( ! class_exists( '\WCVendors\Settings\UI_Switch' ) ) {
+            WCVendors_Admin_Settings::output();
+            return;
+        }
+
+        if ( ! \WCVendors\Settings\UI_Switch::is_legacy() && null !== \WCVendors\Settings\Legacy_Bridge::custom_markup_label( $current_tab ) ) {
+            \WCVendors\Settings\Legacy_Bridge::render_custom_markup( $current_tab );
+            return;
+        }
+
+        if ( ! \WCVendors\Settings\UI_Switch::is_legacy() && ! \WCVendors\Settings\Legacy_Bridge::is_old_screen_request() ) {
+            echo '<div class="wrap"><div id="wcv-settings-root"></div></div>';
+            return;
+        }
 
         WCVendors_Admin_Settings::output();
     }

@@ -109,10 +109,7 @@ if ( ! class_exists( 'WCVendors_Settings_Capabilities', false ) ) :
                             'class'    => 'wc-enhanced-select',
                             'css'      => 'min-width:300px;',
                             'type'     => 'multiselect',
-                            'options'  => array(
-                                'virtual'      => __( 'Virtual', 'wc-vendors' ),
-                                'downloadable' => __( 'Downloadable', 'wc-vendors' ),
-                            ),
+                            'options'  => wcv_get_product_type_options(),
                             'desc_tip' => true,
                         ),
 
@@ -127,18 +124,7 @@ if ( ! class_exists( 'WCVendors_Settings_Capabilities', false ) ) :
                             'class'    => 'wc-enhanced-select',
                             'css'      => 'min-width:300px;',
                             'type'     => 'multiselect',
-                            'options'  => apply_filters(
-                                'wcvendors_capability_product_data_tabs',
-                                array(
-                                    'general'        => __( 'General', 'wc-vendors' ),
-                                    'inventory'      => __( 'Inventory', 'wc-vendors' ),
-                                    'shipping'       => __( 'Shipping', 'wc-vendors' ),
-                                    'linked_product' => __( 'Linked Products', 'wc-vendors' ),
-                                    'attributes'     => __( 'Attributes', 'wc-vendors' ),
-                                    'variations'     => __( 'Variations', 'wc-vendors' ),
-                                    'advanced'       => __( 'Advanced', 'wc-vendors' ),
-                                )
-                            ),
+                            'options'  => wcv_get_product_data_tabs(),
                             'desc_tip' => true,
                         ),
 

@@ -232,11 +232,8 @@ class WCV_Order_Controller {
         $orders_sales_range            = get_option( 'wcvendors_orders_sales_range', 'monthly' );
         $this->date_format             = is_wcv_pro_active() ? get_option( 'wcvendors_dashboard_date_format', 'Y-m-d' ) : 'Y-m-d';
         $this->default_start           = '';
-        $this->per_page                = get_option( 'wcvendors_orders_per_page', 20 );
+        $this->per_page                = wcv_get_orders_per_page();
         $this->details_display_options = wcv_get_order_details_display_options();
-        if ( empty( $this->per_page ) ) {
-            $this->per_page = 20;
-        }
 
         $this->vendor_id = get_current_user_id();
 
@@ -1640,7 +1637,7 @@ class WCV_Order_Controller {
             return;
         }
         $order_tracking_details = array_filter( (array) $order->get_meta( '_wcv_tracking_details', true ) );
-        $vendor_id              = isset( $_POST['vendor_id'] ) ? (int) $_POST['vendor_id'] : get_current_user_id();
+        $vendor_id              = isset( $_POST['vendor_id'] ) && current_user_can( 'manage_woocommerce' ) ? (int) $_POST['vendor_id'] : get_current_user_id();
         $store_name             = \WCV_Vendors::get_vendor_shop_name( $vendor_id );
         $order_tracking_details = is_array( $order_tracking_details ) && ! empty( $order_tracking_details ) ? $order_tracking_details : array();
 

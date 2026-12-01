@@ -1,5 +1,33 @@
 Changelog for WC Vendors Marketplace
 
+Version 2.7.4 - 26th November 2026
+
+ * Feature: Add the new settings app. It is the default settings screen, with grouped menu, search, save bar, email directory, action buttons, webhook health card, and locked previews of WC Vendors Pro and add-on settings. Links to the old settings screen open the matching page in the app
+ * Feature: Add list-commissions and list-vendor-orders marketplace abilities
+ * Improvement: Remove the unused Payments settings tab class
+ * Improvement: Use the Gravatar logo as the default vendor avatar on new installs and when no avatar source is saved
+ * Improvement: Add a Site default avatar choice to the vendor avatar setting
+ * Improvement: The [wcv_orders] page and the legacy vendor dashboard use the Orders per page setting. Where it is not set, they show 20 orders per page, not 10. The wcvendors_free_orders_per_page option is no longer read. No setting saves it since 2.5.2
+ * Improvement: Show settings tabs that add-ons add through the legacy settings filters in the settings schema, and log a deprecation notice
+ * Improvement: New default text for the message that guests see when they open the vendor dashboard
+ * Bug Fix: Security hardening for vendor dashboard dropdowns, product CSV import, commission bulk actions, shipment tracking and media assignment
+ * Bug Fix: The product commission rate field showed 0 for a product with no rate, and saved a 0% rate instead of the default rate. Existing 0% rates are not changed
+ * Bug Fix: Custom taxonomy fields on the vendor product form no longer save terms for taxonomies that have their own field (categories, tags, shipping class, attributes) or that have no admin UI
+ * Bug Fix: The uninstall options say that the data is deleted when you deactivate the plugin
+ * Bug Fix: Vendor application emails were not sent on core vendor signup when the vendor role was not the primary role
+ * Bug Fix: Vendor store page showed another vendor's products when the shop slug did not match exactly one vendor. The 2.7.4 database update gives a unique shop slug to each vendor with no slug or a shared slug. This changes the store URL of those vendors
+ * Bug Fix: The clear (x) icon on page fields in the Display settings did not clear the selection, and the setup wizard did not save the Vendor Terms Page
+ * Bug Fix: Vendor store URLs redirected to the Shop page when the Shop page uses the Divi Builder
+ * Bug Fix: The Divi Products Archive template showed the products of all vendors and no store header on vendor stores
+ * Bug Fix: Fatal error in wcv_set_label_first_case() when mb_strtoupper() or mb_strtolower() is not available
+ * Bug Fix: The get-commission-settings ability wrote PHP notices because its output schema had no type for the value
+ * Bug Fix: Sub-order lookups returned only some sub-orders for orders with many vendors
+ * Bug Fix: A required product field in a closed section blocked the product form with no error message, and the Required option of Stock status worked the wrong way
+ * Bug Fix: The REST rate limiter groups IPv6 callers by /64 and does not write to the database for requests over the limit
+ * Security Fix: The vendor dashboard only loads its own page templates (reported by Yukou Tashiro via Patchstack). A template at the theme root, or one that a plugin moves with woocommerce_locate_template, no longer loads until its directory is added with the new wcv_dashboard_template_allowed_dirs filter. An add-on edit page that is not a registered dashboard page must add its object with the new wcv_dashboard_allowed_objects filter
+ * Security Fix: Hardened the product commission rate. Only a user who can manage WooCommerce can set it, and a rate that is not a number from 0 to 100 is ignored. A rate with the site decimal comma, for example 10,5, is saved as 10.5, and the update changes stored rates of this type in the same way. It deletes other stored rates that are not a number from 0 to 100 and logs them, with the rates kept on vendor products, under WooCommerce > Status > Logs (wcvendors_db_updates) (reported by Yukou Tashiro via Patchstack)
+ * Security Fix: Vendors could save product tag and category names with entity-encoded HTML that ran as script on the vendor dashboard. New term names that contain HTML are rejected, and the attribute fields accept product attribute taxonomies only (reported by KAIS0ps via Patchstack)
+
 Version 2.7.3 - 16th October 2026
 
  * Feature: Add commission REST read endpoints for the store owner and vendors

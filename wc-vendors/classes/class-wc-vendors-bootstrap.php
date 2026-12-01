@@ -340,6 +340,7 @@ class WC_Vendors_Bootstrap {
         include_once WCV_PLUGIN_DIR . 'classes/class-queries.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendors.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-commission.php';
+        include_once WCV_PLUGIN_DIR . 'classes/class-wcv-product-commission-rate-guard.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-shipping.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendor-order.php';
         include_once WCV_PLUGIN_DIR . 'classes/class-vendor-post-types.php';
@@ -375,6 +376,36 @@ class WC_Vendors_Bootstrap {
         include_once WCV_PLUGIN_DIR . 'classes/includes/class-wcv-reports.php';
         include_once WCV_PLUGIN_DIR . 'classes/includes/class-wcv-reports-cache.php';
 
+        // Settings registry, storage adapter, save pipeline and legacy-UI switch.
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-field.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-storage.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-email-directory.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-sanitizer.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-save.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-registry.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-ui-switch.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-legacy-redirect.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-catalog.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-field-group.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-marketplace.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-vendors.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-products.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-payments.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-communications.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-system.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/fields/class-pro-previews.php';
+        include_once WCV_PLUGIN_DIR . 'classes/settings/class-legacy-bridge.php';
+
+        add_filter( 'wcvendors_settings_registry', array( 'WCVendors\Settings\Fields\Field_Group', 'register' ), 5 );
+        add_filter( 'wcvendors_settings_registry', array( 'WCVendors\Settings\Catalog', 'apply' ), 99 );
+        add_filter( 'wcvendors_settings_registry', array( 'WCVendors\Settings\Legacy_Bridge', 'register' ), 999 );
+        add_action( 'activated_plugin', array( 'WCVendors\Settings\Legacy_Bridge', 'clear' ) );
+        add_action( 'deactivated_plugin', array( 'WCVendors\Settings\Legacy_Bridge', 'clear' ) );
+
+        // The vendor role rebuild must also run on a REST settings save, so it is not admin-only.
+        include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-setup.php';
+        add_action( 'wcvendors_update_options_capabilities', array( 'WCV_Admin_Setup', 'update_vendor_role' ) );
+
         // Public `wcvendors/v1` REST API. Separate from the `wcv-api/v1`
         // namespace loaded above.
         include_once WCV_PLUGIN_DIR . 'classes/rest-api/class-wcv-rest-api-loader.php';
@@ -389,6 +420,7 @@ class WC_Vendors_Bootstrap {
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-notices.php';
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-settings.php';
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-admin-menus.php';
+            include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-settings-app.php';
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-extensions.php';
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-go-pro.php';
             include_once WCV_PLUGIN_DIR . 'classes/admin/class-wcv-admin-help.php';
@@ -441,6 +473,7 @@ class WC_Vendors_Bootstrap {
         new WCV_Vendor_API_Credentials();
         new WCV_Shipping();
         new WCV_Commission();
+        new WCV_Product_Commission_Rate_Guard();
         new WCV_Vendors();
         new WCV_Emails();
 

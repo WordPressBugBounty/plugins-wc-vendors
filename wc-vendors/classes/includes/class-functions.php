@@ -125,6 +125,23 @@ function wcv_get_vendor_name( $singluar = true, $upper_case = true, $vendor_id =
     );
 }
 
+/**
+ * Get the default message for guests who open the vendor dashboard.
+ *
+ * @since 2.7.4
+ *
+ * @return string
+ */
+function wcv_get_default_permission_denied_message() {
+    return sprintf(
+        '%s<br/><br/>%s',
+        /* translators: 1: vendor name, 2: vendor name, plural */
+        sprintf( __( 'The %1$s Dashboard is for registered %2$s only.', 'wc-vendors' ), wcv_get_vendor_name(), wcv_get_vendor_name( false, false ) ),
+        /* translators: %s: vendor name */
+        sprintf( __( 'To sell on this marketplace, register as a %s with the link below.', 'wc-vendors' ), wcv_get_vendor_name( true, false ) )
+    );
+}
+
 if ( ! function_exists( 'wcv_get_vendor_label_override' ) ) {
     /**
      * Get a vendor's own label override.
@@ -187,7 +204,8 @@ if ( ! function_exists( 'wcv_set_label_first_case' ) ) {
             return $label;
         }
 
-        if ( ! function_exists( 'mb_substr' ) ) {
+        // WordPress polyfills mb_substr() but not mb_strtoupper() or mb_strtolower().
+        if ( ! function_exists( 'mb_strtoupper' ) || ! function_exists( 'mb_strtolower' ) ) {
             return $upper_case ? ucfirst( $label ) : lcfirst( $label );
         }
 
@@ -220,7 +238,7 @@ function wcv_single_select_page( $id, $value, $css_class = '', $css = '' ) {
     );
 
     $new_attributes  = ' data-placeholder="' . esc_attr__( 'Select a page&hellip;', 'wc-vendors' ) . '"';
-    $new_attributes .= ' style="' . esc_attr( $css ) . '" class="' . $css_class . '" id="';
+    $new_attributes .= ' style="' . esc_attr( $css ) . '" class="' . $css_class . '" id=';
 
     echo wp_kses(
         str_replace(
@@ -341,6 +359,55 @@ if ( ! function_exists( 'wcv_set_primary_vendor_role' ) ) {
     }
 }
 
+if ( ! function_exists( 'wcv_send_vendor_application_emails' ) ) {
+    /**
+     * Send the vendor application emails for a user.
+     *
+     * Sends each set once per user and role. A user meta marker blocks repeat
+     * sends across requests until the user loses the role.
+     *
+     * @since 2.7.4
+     *
+     * @param int    $user_id        The user ID.
+     * @param string $role           The role: pending_vendor or vendor.
+     * @param bool   $use_custom_msg Whether to use the custom message.
+     * @param string $custom_message Custom message for the approved email.
+     * @return void
+     */
+    function wcv_send_vendor_application_emails( $user_id, $role = '', $use_custom_msg = false, $custom_message = '' ) {
+        if ( ! $user_id || ! is_numeric( $user_id ) || $user_id <= 0 ) {
+            return;
+        }
+
+        $user_object = get_userdata( $user_id );
+
+        if ( ! $user_object || ! is_a( $user_object, 'WP_User' ) || empty( $user_object->user_email ) ) {
+            return;
+        }
+
+        $roles    = $user_object->roles;
+        $meta_key = '_wcv_application_email_sent_' . $role;
+
+        if ( get_user_meta( $user_id, $meta_key, true ) ) {
+            return;
+        }
+
+        if ( 'pending_vendor' === $role && in_array( 'pending_vendor', $roles, true ) ) {
+            update_user_meta( $user_id, $meta_key, time() );
+            $status = 'pending';
+            WC()->mailer()->emails['WCVendors_Vendor_Notify_Application']->trigger( $user_id, $status );
+            WC()->mailer()->emails['WCVendors_Admin_Notify_Application']->trigger( $user_id, $status );
+        }
+
+        if ( 'vendor' === $role && in_array( 'vendor', $roles, true ) ) {
+            update_user_meta( $user_id, $meta_key, time() );
+            $status = 'approved';
+            WC()->mailer()->emails['WCVendors_Vendor_Notify_Approved']->trigger( $user_id, $status, $use_custom_msg, $custom_message );
+            WC()->mailer()->emails['WCVendors_Admin_Notify_Approved']->trigger( $user_id, $status );
+        }
+    }
+}
+
 if ( ! function_exists( 'wcv_is_show_reversed_order' ) ) {
 
     /**
@@ -440,11 +507,12 @@ if ( ! function_exists( 'wcv_allowed_html_tags' ) ) {
                 'class' => array(),
             ),
             'select'     => array(
-                'class' => array(),
-                'id'    => array(),
-                'name'  => array(),
-                'value' => array(),
-                'style' => array(),
+                'class'            => array(),
+                'id'               => array(),
+                'name'             => array(),
+                'value'            => array(),
+                'style'            => array(),
+                'data-placeholder' => array(),
             ),
             'option'     => array(
                 'value'    => array(),

@@ -177,7 +177,7 @@ class WCVendors_Commissions_Page extends WP_List_Table {
             ? admin_url( 'admin.php?page=wc-orders&action=edit&id=' . absint( $item->order_id ) )
             : admin_url( 'post.php?post=' . absint( $item->order_id ) ) . '&action=edit';
 
-        $action_nonce = wp_create_nonce( 'delete_commission_nonce' );
+        $action_nonce = wp_create_nonce( 'bulk-' . $this->_args['plural'] );
         $page         = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : ''; //phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $paged        = isset( $_GET['paged'] ) ? sanitize_text_field( wp_unslash( $_GET['paged'] ) ) : 1; //phpcs:ignore WordPress.Security.NonceVerification.Recommended
         $actions      = array(
@@ -460,6 +460,12 @@ class WCVendors_Commissions_Page extends WP_List_Table {
         }
 
         if ( ! is_array( $_GET['id'] ) ) {
+            return;
+        }
+
+        // The page header is already sent here, so show a notice and do not use wp_die().
+        if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'bulk-' . $this->_args['plural'] ) ) {
+            echo '<div class="error"><p>' . esc_html__( 'Security check failed. Please refresh the page and try again.', 'wc-vendors' ) . '</p></div>';
             return;
         }
 

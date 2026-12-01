@@ -57,6 +57,11 @@ class WCVendors_Admin_Notices {
         } else {
             self::remove_notice( 'commission_dedupe_failed' );
         }
+
+        // Keep the product rate notice until it is dismissed. The update may run during a request that drops it.
+        if ( get_option( 'wcvendors_admin_notice_product_commission_rates' ) ) {
+            self::add_notice( 'product_commission_rates' );
+        }
         add_action( 'switch_theme', array( __CLASS__, 'reset_admin_notices' ) );
         add_action( 'wcvendors_installed', array( __CLASS__, 'reset_admin_notices' ) );
         add_action( 'wp_loaded', array( __CLASS__, 'hide_notices' ) );

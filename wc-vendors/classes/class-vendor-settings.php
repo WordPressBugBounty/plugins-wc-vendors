@@ -769,28 +769,7 @@ class Vendors_Settings {
                 return new WP_Error( 'shop_name_empty', esc_html__( 'Shop name cannot be empty', 'wc-vendors' ) );
             }
 
-            $shop_slug = sanitize_title( $value );
-
-            // If sanitization results in an empty slug, use vendor ID as fallback.
-            if ( empty( $shop_slug ) ) {
-                $shop_slug = 'vendor-' . $this->vendor_id;
-            }
-
-            $check        = new WP_User_Query(
-                array(
-                    'meta_key'   => 'pv_shop_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-                    'meta_value' => $shop_slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-                )
-            );
-            $result       = $check->get_results();
-            $result_count = $check->get_total();
-            $first_result = array_shift( $result );
-            if ( 0 === $result_count || $this->vendor_id === $first_result->ID ) {
-                update_user_meta( $this->vendor_id, 'pv_shop_slug', $shop_slug );
-            } else {
-                $shop_slug = $shop_slug . '-' . $this->vendor_id;
-                update_user_meta( $this->vendor_id, 'pv_shop_slug', $shop_slug );
-            }
+            update_user_meta( $this->vendor_id, 'pv_shop_slug', wcv_get_unique_shop_slug( $value, $this->vendor_id ) );
         }
     }
 }

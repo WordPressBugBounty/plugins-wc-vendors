@@ -87,7 +87,7 @@ class WCV_Vendor_Admin_Dashboard {
         $description      = get_user_meta( $user_id, 'pv_shop_description', true );
         $seller_info      = get_user_meta( $user_id, 'pv_seller_info', true );
         $has_html         = wc_string_to_bool( get_user_meta( $user_id, 'pv_shop_html_enabled', true ) );
-        $shop_page        = WCV_Vendors::get_vendor_shop_page( wp_get_current_user()->user_login );
+        $shop_page        = WCV_Vendors::get_vendor_shop_page( $user_id );
         $global_html      = wc_string_to_bool( get_option( 'wcvendors_display_shop_description_html', 'no' ) );
 
         $hide_payout_select         = get_option( 'wcvendors_hide_settings_payment_paypal_payout', 'no' );
@@ -173,7 +173,7 @@ class WCV_Vendor_Admin_Dashboard {
                     $error      = true;
                 } else {
                     update_user_meta( $user_id, 'pv_shop_name', sanitize_text_field( wp_unslash( $_POST['pv_shop_name'] ) ) );
-                    update_user_meta( $user_id, 'pv_shop_slug', sanitize_title( wp_unslash( $_POST['pv_shop_name'] ) ) );
+                    update_user_meta( $user_id, 'pv_shop_slug', wcv_get_unique_shop_slug( wp_unslash( $_POST['pv_shop_name'] ), $user_id ) );
                 }
             }
 

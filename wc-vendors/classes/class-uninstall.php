@@ -134,6 +134,7 @@ class WCVendors_Uninstall {
         delete_option( 'wcvendors_admin_notice_email_updates' );
         delete_option( 'wcvendors_commission_dedupe_failed' );
         delete_option( 'wcvendors_commission_dedupe_conflicts' );
+        delete_option( 'wcvendors_settings_legacy_snapshot' );
     }
 
     /**

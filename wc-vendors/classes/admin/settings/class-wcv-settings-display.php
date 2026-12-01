@@ -43,34 +43,7 @@ if ( ! class_exists( 'WCVendors_Settings_Display', false ) ) :
          */
         public function render_dashboard_headings_field( $field ) {
             $headings = get_option( 'wcvendors_dashboard_headings', array() );
-
-            $builtin   = array(
-                'product'  => array(
-                    'slug'  => 'product',
-                    'label' => __( 'Products', 'wc-vendors' ),
-                ),
-                'order'    => array(
-                    'slug'  => 'order',
-                    'label' => __( 'Orders', 'wc-vendors' ),
-                ),
-                'reports'  => array(
-                    'slug'  => 'reports',
-                    'label' => __( 'Reports', 'wc-vendors' ),
-                ),
-                'settings' => array(
-                    'slug'  => 'settings',
-                    'label' => __( 'Settings', 'wc-vendors' ),
-                ),
-            );
-            $all_pages = apply_filters( 'wcv_dashboard_urls', $builtin );
-
-            $pages = array( 'home' => __( 'Dashboard', 'wc-vendors' ) );
-            foreach ( $all_pages as $key => $page ) {
-                if ( isset( $page['label'] ) ) {
-                    $slug           = isset( $page['slug'] ) ? $page['slug'] : $key;
-                    $pages[ $slug ] = $page['label'];
-                }
-            }
+            $pages    = wcv_get_dashboard_heading_pages();
             ?>
             <tr valign="top">
                 <th scope="row" class="titledesc">
@@ -334,17 +307,7 @@ if ( ! class_exists( 'WCVendors_Settings_Display', false ) ) :
                 );
 
             } else {
-                $avatar_defaults = array(
-                    'mystery'          => __( 'Mystery Person', 'wc-vendors' ),
-                    'blank'            => __( 'Blank', 'wc-vendors' ),
-                    'gravatar_default' => __( 'Gravatar Logo', 'wc-vendors' ),
-                    'identicon'        => __( 'Identicon (Generated)', 'wc-vendors' ),
-                    'wavatar'          => __( 'Wavatar (Generated)', 'wc-vendors' ),
-                    'monsterid'        => __( 'MonsterID (Generated)', 'wc-vendors' ),
-                    'retro'            => __( 'Retro (Generated)', 'wc-vendors' ),
-                );
-
-                $avatar_source = apply_filters( 'wcvendors_avatar_source', $avatar_defaults );
+                $avatar_source = wcv_get_avatar_sources();
 
                 $settings = apply_filters(
                     'wcvendors_settings_display_general',
@@ -630,7 +593,7 @@ if ( ! class_exists( 'WCVendors_Settings_Display', false ) ) :
                                 wcv_get_vendor_name( true, false )
                             ),
                             'id'      => 'wcvendors_display_vendors_avatar_source',
-                            'default' => 'gravatar',
+                            'default' => 'gravatar_default',
                             'type'    => 'select',
                             'class'   => 'wc-enhanced-select',
                             'options' => $avatar_source,
@@ -649,11 +612,7 @@ if ( ! class_exists( 'WCVendors_Settings_Display', false ) ) :
                             'title'    => __( 'Message Content', 'wc-vendors' ),
                             'desc'     => __( 'The message shown to guests when they try to access the vendor dashboard.', 'wc-vendors' ),
                             'id'       => 'wcvendors_permission_denied_message',
-                            'default'  => sprintf(
-                                '%s<br/><br/>%s',
-                                __( 'It looks like you\'re trying to access the Vendor Dashboard. This feature is available exclusively to registered vendors.', 'wc-vendors' ),
-                                __( 'Join our marketplace and start selling your products to a wide audience. Click the link below to register and become a vendor today!', 'wc-vendors' )
-                            ),
+                            'default'  => wcv_get_default_permission_denied_message(),
                             'type'     => 'wysiwyg',
                             'desc_tip' => __( 'This message is shown to guests when they try to access the vendor dashboard.', 'wc-vendors' ),
                             'editor'   => array(

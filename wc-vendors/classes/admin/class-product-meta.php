@@ -335,15 +335,20 @@ class WCV_Product_Meta {
             return;
         }
 
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            return;
+        }
+
         if ( isset( $_POST['pv_commission_rate'] ) ) {
             $commission_rate = sanitize_text_field( wp_unslash( $_POST['pv_commission_rate'] ) );
             $commission_rate = str_replace( wc_get_price_decimal_separator(), '.', $commission_rate );
-            $commission_rate = (float) $commission_rate;
+            $commission_rate = WCV_Commission::sanitize_product_commission_rate( $commission_rate );
 
-            if ( is_numeric( $commission_rate ) && $commission_rate >= 0 && $commission_rate <= 100 ) {
-                update_post_meta( $post_id, 'pv_commission_rate', $commission_rate );
+            // An empty or invalid rate removes the product rate, so the vendor or global rate applies.
+            if ( '' !== $commission_rate ) {
+                update_post_meta( $post_id, WCV_Commission::PRODUCT_RATE_META_KEY, $commission_rate );
             } else {
-                delete_post_meta( $post_id, 'pv_commission_rate' );
+                delete_post_meta( $post_id, WCV_Commission::PRODUCT_RATE_META_KEY );
             }
         }
     }
@@ -390,8 +395,8 @@ class WCV_Product_Meta {
 
         global $post;
         wp_nonce_field( 'wcv-save-product-meta', 'wcv-product-meta-nonce' );
-        $commission_rate = get_post_meta( $post->ID, 'pv_commission_rate', true );
-        $commission_rate = is_numeric( $commission_rate ) && $commission_rate >= 0 && $commission_rate <= 100 ? WC_Vendors\Classes\Admin\wcv_format_commission_rate_from_decimal_to_wc_sep( $commission_rate ) : '0';
+        // A product with no valid rate shows an empty field. A prefilled 0 would save a 0% rate on each update.
+        $commission_rate = WC_Vendors\Classes\Admin\wcv_format_commission_rate_from_decimal_to_wc_sep( get_post_meta( $post->ID, WCV_Commission::PRODUCT_RATE_META_KEY, true ) );
         ?>
 
         <div id="commission" class="panel woocommerce_options_panel">

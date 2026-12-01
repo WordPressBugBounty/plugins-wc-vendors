@@ -498,7 +498,7 @@ class WCV_Public_Assets {
             'wcv-product-search',
             self::$base_url . '/js/select' . self::$suffix . '.js',
             array( 'jquery', $select2_handle ),
-            '3.5.2',
+            WCV_VERSION,
             true,
             array(
                 'wcv_product_select_params' => $localize_product_search_args,
@@ -583,6 +583,15 @@ class WCV_Public_Assets {
             $is_dashboard_page
         );
 
+        // The script writes tab labels as plain text, so send them decoded and without tags.
+        $product_meta_tabs = $load_form_data ? \WC_Vendors\Classes\Front\Forms\WCV_Product_Form::get_product_meta_tabs() : array();
+
+        foreach ( $product_meta_tabs as $tab_key => $meta_tab ) {
+            if ( isset( $meta_tab['label'] ) && is_string( $meta_tab['label'] ) ) {
+                $product_meta_tabs[ $tab_key ]['label'] = html_entity_decode( wp_strip_all_tags( $meta_tab['label'] ), ENT_QUOTES, 'UTF-8' );
+            }
+        }
+
         $wc_vendors_dashboard_args = apply_filters(
             'wcvendors_dashboard_scripts_args',
             array(
@@ -590,7 +599,7 @@ class WCV_Public_Assets {
                     'mark_unshipped_confirm' => __( 'Are you sure the item was unshipped?', 'wc-vendors' ),
                     'option_none_text'       => __( 'None', 'wc-vendors' ),
                     'countries_phone_codes'  => require WCV_PLUGIN_DIR . 'classes/includes/wcv-countries-phone-code.php',
-                    'product_meta_tabs'      => $load_form_data ? \WC_Vendors\Classes\Front\Forms\WCV_Product_Form::get_product_meta_tabs() : array(),
+                    'product_meta_tabs'      => $product_meta_tabs,
                     'icon_url'               => WCV_ASSETS_URL . 'svg/wcv-icons.svg',
                     'dashboard_nonce'        => wp_create_nonce( 'wcv_dashboard' ),
                     'ajax_url'               => admin_url( 'admin-ajax.php' ),

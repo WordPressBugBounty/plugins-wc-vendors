@@ -336,16 +336,21 @@ class WCV_Vendor_Dashboard {
 
         // Has the page been disabled ?
         if ( ! $this->page_disabled() ) {
-            $return_url = $this->get_dashboard_page_url();
-            wc_get_template( 'permission.php', array( 'return_url' => $return_url ), 'wc-vendors/dashboard/', $this->base_dir . 'templates/dashboard/' );
+            $this->load_permission_template();
+
+            return false;
+        }
+
+        // Routing values must be plain slugs. They are used to build template file names.
+        if ( ! $this->is_valid_slug( $object ) || ! $this->is_valid_slug( $action ) || ! $this->is_valid_template_slug( $template ) || ! $this->is_valid_slug( $custom ) ) {
+            $this->load_permission_template();
 
             return false;
         }
 
         // Does the user own this object ?
         if ( ! empty( $object_id ) && ! $this->check_object_permission( $object, $object_id ) ) {
-            $return_url = $this->get_dashboard_page_url();
-            wc_get_template( 'permission.php', array( 'return_url' => $return_url ), 'wc-vendors/dashboard/', $this->base_dir . 'templates/dashboard/' );
+            $this->load_permission_template();
 
             return false;
         }
@@ -414,30 +419,35 @@ class WCV_Vendor_Dashboard {
 
             $template_name = '';
             $custom_pages  = self::get_custom_pages();
-            $base_dir      = ( array_key_exists( $object, $custom_pages ) ) ? $custom_pages[ $object ]['base_dir'] : $this->base_dir . 'templates/dashboard/';
+            $base_dir      = isset( $custom_pages[ $object ]['base_dir'] ) ? $custom_pages[ $object ]['base_dir'] : $this->base_dir . 'templates/dashboard/';
 
             $base_dir = apply_filters( 'wcv_dashboard_template_base_dir', $base_dir, $object, $action, $template );
 
             // Load the form template based on options in backend.
             $template_name = apply_filters( 'wcv_dashboard_template_name', ( 'product' === $object && ! empty( $template ) ) ? $object . '-' . $template : $object . '-' . $action, $object, $template, $action );
 
-            wc_get_template(
-                $template_name . '.php',
-                array(
-                    'action'    => $action,
-                    'template'  => $template,
-                    'object_id' => $object_id,
-                ),
-                'wc-vendors/dashboard/',
-                $base_dir
-            );
-
+            // Only load a template that belongs to a registered dashboard page.
+            if ( in_array( $object, $this->get_allowed_objects( $action, $pages, $custom_pages ), true ) && $this->is_allowed_template_file( $template_name, $base_dir, $object, $action, $template ) ) {
+                wc_get_template(
+                    $template_name . '.php',
+                    array(
+                        'action'    => $action,
+                        'template'  => $template,
+                        'object_id' => $object_id,
+                    ),
+                    'wc-vendors/dashboard/',
+                    $base_dir
+                );
+            } else {
+                $this->load_permission_template();
+            }
         } else { // phpcs:ignore
 
-            // Load the custom template.
-            if ( ! empty( $custom ) ) {
+            $custom_pages = self::get_custom_pages();
 
-                $custom_pages = self::get_custom_pages();
+            // Load the custom template. An unknown custom page loads the object page.
+            if ( ! empty( $custom ) && isset( $custom_pages[ $custom ] ) && is_array( $custom_pages[ $custom ] ) ) {
+
                 // Output the template if it is defined.
                 if ( array_key_exists( 'template_name', $custom_pages[ $custom ] ) ) {
                     wc_get_template(
@@ -488,6 +498,186 @@ class WCV_Vendor_Dashboard {
         wcv_deprecated_action( 'wcv_pro_after_dashboard', '2.5.2', 'wcvendors_after_dashboard' );
 
         include_once wcv_deprecated_filter( 'wcvendors_pro_dashboard_close_path', '2.5.2', 'wcvendors_dashboard_close_path', 'partials/wcvendors-dashboard-close.php' );
+    }
+
+    /**
+     * Check that a dashboard routing value is a plain slug.
+     *
+     * The object, action and custom values come from the request and are used
+     * to build template file names. Only letters, digits, underscores and
+     * hyphens are allowed. An empty value is valid.
+     *
+     * @since 2.7.4
+     *
+     * @param mixed $value The routing value to check.
+     * @return bool True when the value is empty or a plain slug.
+     */
+    private function is_valid_slug( $value ) {
+
+        if ( null === $value || '' === $value ) {
+            return true;
+        }
+
+        return is_string( $value ) && 1 === preg_match( '/^[A-Za-z0-9_-]+\z/', $value );
+    }
+
+    /**
+     * Check that the product template value is a plain file name part.
+     *
+     * A theme can name a product template with a dot, such as product-v2.0.php,
+     * so a dot is allowed between parts. A value that starts or ends with a dot,
+     * or has two dots in a row, is not valid. An empty value is valid.
+     *
+     * @since 2.7.4
+     *
+     * @param mixed $value The template value to check.
+     * @return bool True when the value is empty or a plain file name part.
+     */
+    private function is_valid_template_slug( $value ) {
+
+        if ( null === $value || '' === $value ) {
+            return true;
+        }
+
+        return is_string( $value ) && 1 === preg_match( '/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z/', $value );
+    }
+
+    /**
+     * Get the object slugs that can load an edit template.
+     *
+     * @since 2.7.4
+     *
+     * @param string $action       The page action.
+     * @param array  $pages        The dashboard pages.
+     * @param array  $custom_pages The custom dashboard pages.
+     * @return array The allowed object slugs.
+     */
+    private function get_allowed_objects( $action, $pages, $custom_pages ) {
+
+        $objects = array( 'dashboard' );
+
+        foreach ( (array) $pages as $page ) {
+            if ( ! empty( $page['slug'] ) && is_string( $page['slug'] ) ) {
+                $objects[] = $page['slug'];
+            }
+        }
+
+        foreach ( (array) $custom_pages as $key => $custom_page ) {
+            // A custom page with a parent and no actions is routed through the custom value only.
+            if ( ! is_array( $custom_page ) || ( array_key_exists( 'parent', $custom_page ) && empty( $custom_page['actions'] ) ) ) {
+                continue;
+            }
+
+            $objects[] = (string) $key;
+
+            if ( ! empty( $custom_page['slug'] ) && is_string( $custom_page['slug'] ) ) {
+                $objects[] = $custom_page['slug'];
+            }
+        }
+
+        /**
+         * Filter the object slugs that can load a dashboard edit template.
+         *
+         * @since 2.7.4
+         *
+         * @param array  $objects The allowed object slugs.
+         * @param string $action  The page action.
+         */
+        $objects = apply_filters( 'wcv_dashboard_allowed_objects', array_unique( $objects ), $action );
+
+        return array_filter( (array) $objects, array( $this, 'is_valid_slug' ) );
+    }
+
+    /**
+     * Check that a dashboard template resolves to a file inside an allowed directory.
+     *
+     * @since 2.7.4
+     *
+     * @param string $template_name The template name without the file extension.
+     * @param string $base_dir      The default directory for the template.
+     * @param string $object        The object type.
+     * @param string $action        The page action.
+     * @param string $template      The product template.
+     * @return bool True when the template file can be loaded.
+     */
+    private function is_allowed_template_file( $template_name, $base_dir, $object, $action, $template ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.objectFound
+
+        if ( ! is_string( $template_name ) || '' === $template_name || ! is_string( $base_dir ) || '' === $base_dir ) {
+            return false;
+        }
+
+        if ( 0 !== validate_file( $template_name . '.php' ) ) {
+            return false;
+        }
+
+        $located   = wc_locate_template( $template_name . '.php', 'wc-vendors/dashboard/', $base_dir );
+        $real_path = $located ? realpath( $located ) : false;
+
+        if ( false === $real_path ) {
+            return false;
+        }
+
+        /**
+         * Filter the directories a dashboard edit template can load from.
+         *
+         * @since 2.7.4
+         *
+         * @param array  $allowed_dirs The allowed absolute directories.
+         * @param string $object       The object type.
+         * @param string $action       The page action.
+         * @param string $template     The product template.
+         */
+        $allowed_dirs = apply_filters(
+            'wcv_dashboard_template_allowed_dirs',
+            array(
+                $base_dir,
+                get_stylesheet_directory() . '/wc-vendors/dashboard/',
+                get_template_directory() . '/wc-vendors/dashboard/',
+            ),
+            $object,
+            $action,
+            $template
+        );
+
+        $real_path = wp_normalize_path( $real_path );
+
+        foreach ( (array) $allowed_dirs as $allowed_dir ) {
+            $real_dir = is_string( $allowed_dir ) ? realpath( $allowed_dir ) : false;
+
+            if ( false === $real_dir ) {
+                continue;
+            }
+
+            if ( 0 === strpos( $real_path, trailingslashit( wp_normalize_path( $real_dir ) ) ) ) {
+                return true;
+            }
+        }
+
+        wc_doing_it_wrong(
+            __METHOD__,
+            sprintf(
+                'The dashboard template %s is outside the allowed directories. Add its directory with the wcv_dashboard_template_allowed_dirs filter.',
+                esc_html( $template_name . '.php' )
+            ),
+            '2.7.4'
+        );
+
+        return false;
+    }
+
+    /**
+     * Output the permission notice with a link back to the dashboard.
+     *
+     * @since 2.7.4
+     */
+    private function load_permission_template() {
+
+        wc_get_template(
+            'permission.php',
+            array( 'return_url' => $this->get_dashboard_page_url() ),
+            'wc-vendors/dashboard/',
+            $this->base_dir . 'templates/dashboard/'
+        );
     }
 
     /**
@@ -1471,11 +1661,7 @@ class WCV_Vendor_Dashboard {
      * @version 2.5.2
      */
     public function permission_denied() {
-        $default_message         = sprintf(
-            '%s<br/><br/>%s',
-            __( 'It looks like you\'re trying to access the Vendor Dashboard. This feature is available exclusively to registered vendors.', 'wc-vendors' ),
-            __( 'Join our marketplace and start selling your products to a wide audience. Click the link below to register and become a vendor today!', 'wc-vendors' )
-        );
+        $default_message         = wcv_get_default_permission_denied_message();
         $default_button_text     = __( 'Register as a Vendor', 'wc-vendors' );
         $denied_message          = get_option( 'wcvendors_permission_denied_message', $default_message );
         $register_button_text    = get_option( 'wcvendors_permission_denied_message_button_text', $default_button_text );

@@ -41,6 +41,8 @@ class WCV_Emails {
 
         // Trigger application emails as required.
         add_action( 'wcvendors_set_primary_vendor_role', array( $this, 'send_application_emails' ), 10, 4 );
+        add_action( 'wcvendors_application_submitted', array( $this, 'application_submitted' ) );
+        add_action( 'remove_user_role', array( $this, 'clear_application_email_marker' ), 10, 2 );
         add_action( 'wcvendors_deny_vendor', array( $this, 'deny_application' ), 10, 3 );
 
         // WooCommerce Product Enquiry Compatibility.
@@ -327,7 +329,7 @@ class WCV_Emails {
      * Send application emails when vendor submits application
      *
      * @since 2.6.6
-     * @version 2.6.6
+     * @version 2.7.4 - Send through wcv_send_vendor_application_emails().
      *
      * @param int    $user_id The user ID.
      * @param string $role    The role.
@@ -335,30 +337,51 @@ class WCV_Emails {
      * @param string $custom_message Custom message for the email.
      */
     public function send_application_emails( $user_id, $role = '', $use_custom_msg = false, $custom_message = '' ) {
-        if ( ! $user_id || ! is_numeric( $user_id ) || $user_id <= 0 ) {
+        wcv_send_vendor_application_emails( $user_id, $role, $use_custom_msg, $custom_message );
+    }
+
+    /**
+     * Send the application emails when a vendor application is submitted.
+     *
+     * @since 2.7.4
+     *
+     * @param int $user_id The user ID.
+     * @return void
+     */
+    public function application_submitted( $user_id ) {
+        $user = get_userdata( $user_id );
+
+        if ( ! $user ) {
             return;
         }
 
-        $user_object = get_userdata( $user_id );
-
-        if ( ! $user_object || ! is_a( $user_object, 'WP_User' ) || empty( $user_object->user_email ) ) {
+        if ( in_array( 'pending_vendor', $user->roles, true ) ) {
+            $role = 'pending_vendor';
+        } elseif ( in_array( 'vendor', $user->roles, true ) ) {
+            $role = 'vendor';
+        } else {
             return;
         }
 
-        $roles = $user_object->roles;
+        wcv_send_vendor_application_emails( $user_id, $role );
+    }
 
-        if ( 'pending_vendor' === $role && in_array( 'pending_vendor', $roles, true ) ) {
-
-            $status = 'pending';
-            WC()->mailer()->emails['WCVendors_Vendor_Notify_Application']->trigger( $user_id, $status );
-            WC()->mailer()->emails['WCVendors_Admin_Notify_Application']->trigger( $user_id, $status );
-        }
-
-        if ( 'vendor' === $role && in_array( 'vendor', $roles, true ) ) {
-
-            $status = 'approved';
-            WC()->mailer()->emails['WCVendors_Vendor_Notify_Approved']->trigger( $user_id, $status, $use_custom_msg, $custom_message );
-            WC()->mailer()->emails['WCVendors_Admin_Notify_Approved']->trigger( $user_id, $status );
+    /**
+     * Clear the sent marker when the user loses a vendor role, so a new application sends again.
+     * Losing pending_vendor also clears the approved marker, because an approval follows.
+     *
+     * @since 2.7.4
+     *
+     * @param int    $user_id The user ID.
+     * @param string $role    The removed role.
+     * @return void
+     */
+    public function clear_application_email_marker( $user_id, $role ) {
+        if ( 'pending_vendor' === $role ) {
+            delete_user_meta( $user_id, '_wcv_application_email_sent_pending_vendor' );
+            delete_user_meta( $user_id, '_wcv_application_email_sent_vendor' );
+        } elseif ( 'vendor' === $role ) {
+            delete_user_meta( $user_id, '_wcv_application_email_sent_vendor' );
         }
     }
 

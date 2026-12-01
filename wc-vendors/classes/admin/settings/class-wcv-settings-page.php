@@ -120,7 +120,14 @@ if ( ! class_exists( 'WCVendors_Settings_Page', false ) ) :
             $array_keys = array_keys( $sections );
 
             foreach ( $sections as $id => $label ) {
-                echo '<li><a href="' . esc_url( admin_url( 'admin.php?page=wcv-settings&tab=' . $this->id . '&section=' . sanitize_title( $id ) ) ) . '" class="' . ( $current_section === $id ? 'current' : '' ) . '">' . esc_html( $label ) . '</a> ' . ( end( $array_keys ) === $id ? '' : '|' ) . ' </li>';
+                $url = admin_url( 'admin.php?page=wcv-settings&tab=' . $this->id . '&section=' . sanitize_title( $id ) );
+
+                // Stay on the old screen when it was opened from the settings app.
+                if ( class_exists( '\WCVendors\Settings\Legacy_Bridge' ) && \WCVendors\Settings\Legacy_Bridge::is_old_screen_request() ) {
+                    $url = add_query_arg( \WCVendors\Settings\Legacy_Bridge::OLD_SCREEN_ARG, '1', $url );
+                }
+
+                echo '<li><a href="' . esc_url( $url ) . '" class="' . ( $current_section === $id ? 'current' : '' ) . '">' . esc_html( $label ) . '</a> ' . ( end( $array_keys ) === $id ? '' : '|' ) . ' </li>';
             }
 
             echo '</ul><br class="clear" />';

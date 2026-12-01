@@ -9,6 +9,14 @@
 class WCV_Commission {
 
     /**
+     * Meta key of the product commission rate.
+     *
+     * @since 2.7.4
+     * @var string
+     */
+    const PRODUCT_RATE_META_KEY = 'pv_commission_rate';
+
+    /**
      * Constructor
      */
     public function __construct() {
@@ -386,6 +394,54 @@ class WCV_Commission {
     }
 
     /**
+     * Sanitize a product commission rate.
+     *
+     * A product rate is valid when it is a number from 0 to 100.
+     *
+     * @since 2.7.4
+     *
+     * @param mixed $rate The rate to sanitize.
+     *
+     * @return float|string The rate as a float, or an empty string when the rate is not valid.
+     */
+    public static function sanitize_product_commission_rate( $rate ) {
+
+        if ( is_string( $rate ) ) {
+            $rate = trim( $rate );
+        }
+
+        if ( is_bool( $rate ) || ! is_numeric( $rate ) ) {
+            return '';
+        }
+
+        $rate = (float) $rate;
+
+        if ( $rate < 0 || $rate > 100 ) {
+            return '';
+        }
+
+        return $rate;
+    }
+
+    /**
+     * Change a rate with the site decimal comma, for example 10,5, to 10.5.
+     *
+     * @since 2.7.4
+     *
+     * @param mixed $rate The rate.
+     *
+     * @return mixed The rate with a decimal dot, or the rate unchanged.
+     */
+    public static function decimal_comma_to_dot( $rate ) {
+
+        if ( is_string( $rate ) && ',' === wc_get_price_decimal_separator() && preg_match( '/^\s*\d+,\d+\s*$/', $rate ) ) {
+            return str_replace( ',', '.', trim( $rate ) );
+        }
+
+        return $rate;
+    }
+
+    /**
      * Product's commission rate in percentage form
      *
      * Eg: 50 for 50%
@@ -398,14 +454,15 @@ class WCV_Commission {
 
         $commission = 0;
 
-        $parent = get_post_ancestors( $product_id );
-        if ( $parent ) {
-            $product_id = $parent[0];
+        // Only a variation uses the rate of its parent. A vendor can set the parent of a simple product.
+        $parent_id = 'product_variation' === get_post_type( $product_id ) ? wp_get_post_parent_id( $product_id ) : 0;
+        if ( $parent_id ) {
+            $product_id = $parent_id;
         }
 
         $vendor_id = WCV_Vendors::get_vendor_from_product( $product_id );
 
-        $product_commission = get_post_meta( $product_id, 'pv_commission_rate', true );
+        $product_commission = self::sanitize_product_commission_rate( self::decimal_comma_to_dot( get_post_meta( $product_id, self::PRODUCT_RATE_META_KEY, true ) ) );
         $vendor_commission  = WCV_Vendors::get_default_commission( $vendor_id );
         $default_commission = get_option( 'wcvendors_vendor_commission_rate' );
 

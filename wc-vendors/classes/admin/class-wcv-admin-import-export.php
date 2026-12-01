@@ -55,7 +55,6 @@ class WCV_Admin_Import_Export {
         add_filter( 'woocommerce_product_export_product_column_vendor_id', array( $this, 'add_export_data' ), 10, 2 );
         add_filter( 'woocommerce_product_import_inserted_product_object', array( $this, 'process_import' ), 10, 2 );
         add_filter( 'woocommerce_product_import_process_item_data', array( $this, 'check_product_owner' ) );
-        add_filter( 'woocommerce_new_product_data', array( $this, 'avoid_empty_product' ) );
         add_action( 'woocommerce_product_import_before_process_item', array( $this, 'set_product_vendor' ), 10, 1 );
     }
 
@@ -108,7 +107,7 @@ class WCV_Admin_Import_Export {
 
             $post = array(
                 'ID'          => $product->get_id(),
-                'post_author' => isset( $data['vendor_id'] ) ? $data['vendor_id'] : get_current_user_id(),
+                'post_author' => $this->get_import_vendor_id( $data ),
             );
 
             $update = wp_update_post( $post );
@@ -121,55 +120,76 @@ class WCV_Admin_Import_Export {
     /**
      * Check product owner
      *
-     * Check who owns the product. If the current user is not the owner of the product,
-     * create a new product for the current user, or do nothing.
+     * Check who owns the product. The importer reports the row as failed
+     * if the current user is not the owner of the product.
      *
      * @param array $data - The product raw data.
      * @return array $data - The product raw data.
-     * @version 2.2.1
+     * @throws Exception When the current user does not own the product.
+     * @version 2.7.4
      * @since   2.2.1
      */
     public function check_product_owner( $data ) {
 
         if ( ! $this->is_product_author( $data ) ) {
-            return array();
+            throw new Exception( esc_html__( 'Product cannot be imported: The product belongs to another vendor.', 'wc-vendors' ), 403 );
         }
 
         return $data;
     }
 
     /**
-     * Avoid creating an empty product
+     * Check if the current user may import this row.
      *
-     * @param array $data - The product args.
-     * @return array $data - The product args.
-     * @since    2.2.1
-     * @version  2.6.5 Corrected text domain.
-     */
-    public function avoid_empty_product( $data ) {
-        if ( ! $this->is_product_author( $data ) && isset( $data['post_title'] ) && __( 'Product', 'wc-vendors' ) === $data['post_title'] ) {
-            return array();
-        }
-
-        return $data;
-    }
-
-    /**
-     * Check if the current user is the product vendor
+     * Managers may import any row. Other users may import new rows and rows for products they own.
      *
      * @param array $data - The product data.
-     * @return boolean $is_product_author - Whether the current user is the product vendor.
-     * @version 2.2.1
+     * @return boolean
+     * @version 2.7.4
      * @since   2.2.1
      */
     public function is_product_author( $data ) {
-        $vendor_id = get_current_user_id();
 
-        if ( ( isset( $data['vendor_id'] ) && (int) $vendor_id === (int) $data['vendor_id'] ) || is_admin() ) {
+        if ( current_user_can( 'manage_woocommerce' ) ) {
             return true;
         }
 
-        return false;
+        $product_ids = array();
+
+        if ( ! empty( $data['id'] ) ) {
+            $product_ids[] = absint( $data['id'] );
+        } elseif ( ! empty( $data['sku'] ) ) {
+            $product_ids[] = absint( wc_get_product_id_by_sku( $data['sku'] ) );
+        }
+
+        if ( ! empty( $data['parent_id'] ) ) {
+            $product_ids[] = absint( $data['parent_id'] );
+        }
+
+        // Rows for new products have no existing product to check.
+        foreach ( array_filter( $product_ids ) as $product_id ) {
+            if ( get_post( $product_id ) && (int) WCV_Vendors::get_vendor_from_product( $product_id ) !== get_current_user_id() ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Get the vendor to assign to an imported product.
+     *
+     * @since 2.7.4
+     * @param array $data - The product data.
+     * @return int
+     */
+    private function get_import_vendor_id( $data ) {
+
+        if ( ! empty( $data['vendor_id'] ) && current_user_can( 'manage_woocommerce' ) ) {
+            return absint( $data['vendor_id'] );
+        }
+
+        return get_current_user_id();
     }
 
     /**
@@ -209,7 +229,7 @@ class WCV_Admin_Import_Export {
      * @return void
      */
     public function set_product_vendor( $data ) {
-        $vendor_id = isset( $data['vendor_id'] ) ? $data['vendor_id'] : get_current_user_id();
+        $vendor_id = $this->get_import_vendor_id( $data );
 
         add_filter(
             'woocommerce_new_product_data',

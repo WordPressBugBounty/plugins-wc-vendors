@@ -55,6 +55,7 @@ class WCV_REST_API_Loader {
         require_once __DIR__ . '/controllers/class-wcv-rest-commissions-controller.php';
         require_once __DIR__ . '/controllers/class-wcv-rest-reports-controller.php';
         require_once __DIR__ . '/controllers/class-wcv-rest-commission-settings-controller.php';
+        require_once __DIR__ . '/controllers/class-wcv-rest-settings-controller.php';
     }
 
     /**
@@ -207,6 +208,9 @@ class WCV_REST_API_Loader {
 
         $commission_settings = new WCV_REST_Commission_Settings_Controller();
         $commission_settings->register_routes();
+
+        $settings = new WCV_REST_Settings_Controller();
+        $settings->register_routes();
     }
 }
 

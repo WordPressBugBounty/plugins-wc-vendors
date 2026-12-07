@@ -59,16 +59,16 @@
 <div class="product_attributes">
     <?php
     // Product attributes - taxonomies and custom, ordered, with visibility and variation attributes set.
-    $attributes = maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
+    $attributes = WCV_Utils::get_array_meta( $post_id, '_product_attributes' );
 
     // Drop entries the form cannot render, so the row index stays dense.
-    $attributes = is_array( $attributes ) ? array_filter(
+    $attributes = array_filter(
         $attributes,
         static function ( $attribute ) use ( $wc_product_attributes ) {
             return is_array( $attribute ) && ( empty( $attribute['is_taxonomy'] )
                 || ( isset( $attribute['name'] ) && is_string( $attribute['name'] ) && taxonomy_exists( $attribute['name'] ) && isset( $wc_product_attributes[ $attribute['name'] ] ) ) );
         }
-    ) : array();
+    );
 
     // Output All Set Attributes.
     if ( ! empty( $attributes ) ) {

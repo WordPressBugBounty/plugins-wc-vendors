@@ -484,7 +484,7 @@ class WCV_Product_Form {
 
                 $i = 0;
                 // Get any set attributes for the product.
-                $attributes = maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
+                $attributes = \WCV_Utils::get_array_meta( $post_id, '_product_attributes' );
 
                 foreach ( $attribute_taxonomies as $product_attribute ) {
 
@@ -2081,7 +2081,7 @@ class WCV_Product_Form {
         global $wpdb;
 
         // Get attributes.
-        $attributes = maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
+        $attributes = \WCV_Utils::get_array_meta( $post_id, '_product_attributes' );
 
         $basic_options     = (array) wcv_get_pro_option( 'wcvendors_hide_product_basic', array() );
         $media_options     = (array) wcv_get_pro_option( 'wcvendors_hide_product_media', array() );
@@ -2221,7 +2221,7 @@ class WCV_Product_Form {
     /**
      * Format AI review data for display.
      *
-     * @param string|array $ai_review_raw Raw AI review data (serialized or array).
+     * @param array $ai_review_raw AI review data array from product meta.
      *
      * @return array Formatted AI review data.
      */

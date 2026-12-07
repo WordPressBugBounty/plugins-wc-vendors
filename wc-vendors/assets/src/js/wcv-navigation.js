@@ -474,6 +474,33 @@
   })
 })(jQuery, Ink)
 
+// Prepend the option's data-icon SVG to an element.
+const prependOptionIcon = (element, option) => {
+  const icon = option && option.getAttribute('data-icon')
+  if (!icon) {
+    return
+  }
+  const svgNs = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(svgNs, 'svg')
+  svg.setAttribute('class', 'wcv-icon wcv-select-icon')
+  const use = document.createElementNS(svgNs, 'use')
+  use.setAttributeNS(
+    'http://www.w3.org/1999/xlink',
+    'xlink:href',
+    `${wcvendor_dashboard.icon_url}#${icon}`
+  )
+  svg.appendChild(use)
+  element.insertBefore(svg, element.firstChild)
+}
+
+// Set the placeholder text, with the icon of a single selected option.
+const updatePlaceHolder = (placeHolderText, select) => {
+  placeHolderText.textContent = getPlaceHolderText(select)
+  if (!select.multiple) {
+    prependOptionIcon(placeHolderText, select.options[select.selectedIndex])
+  }
+}
+
 const getPlaceHolderText = select => {
   const options = select.querySelectorAll('option')
   const selected = []
@@ -509,7 +536,7 @@ const buildCustomSelect = select => {
   const isMultiple = select.multiple
   const autoSubmit = select.getAttribute('data-autosubmit')
   const placeHolderText = document.createElement('span')
-  placeHolderText.textContent = getPlaceHolderText(select)
+  updatePlaceHolder(placeHolderText, select)
   placeHolderText.className = 'wcv-select-placeholder'
   selectContainer.className = 'wcv-select-container'
   selectList.className = 'wcv-select-list'
@@ -790,6 +817,7 @@ const createOptionItem = (
   displayText = displayText.replace(/^\d+\s+levels?\s+deep\s+/g, '')
 
   optionText.textContent = displayText
+  prependOptionIcon(optionText, option)
   optionItem.appendChild(optionText)
   optionItem.style.textAlign = textAlignment
   optionItem.setAttribute('data-value', option.value)
@@ -835,7 +863,7 @@ const createOptionItem = (
       }
     }
 
-    placeHolderText.textContent = getPlaceHolderText(select)
+    updatePlaceHolder(placeHolderText, select)
     select.dispatchEvent(new Event('change'))
 
     // Close the dropdown after selection (for single select, always close; for multiple select, keep open)

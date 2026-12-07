@@ -258,7 +258,7 @@ $show_class = $variation_attribute_found ? 'hide-all' : '';
                                 <?php
 
                                 $attributes         = WCV_Utils::array_sort( $attributes, 'position' );
-                                $default_attributes = maybe_unserialize( get_post_meta( $post_id, '_default_attributes', true ) );
+                                $default_attributes = WCV_Utils::get_array_meta( $post_id, '_default_attributes' );
 
                                 foreach ( $attributes as $attribute ) {
 

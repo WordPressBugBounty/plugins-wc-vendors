@@ -51,4 +51,20 @@ class WCV_Utils {
 
         return $new_array;
     }
+
+    /**
+     * Get a post meta value that must be an array.
+     *
+     * @since 2.7.4.1
+     *
+     * @param int    $post_id  Post ID.
+     * @param string $meta_key Meta key.
+     *
+     * @return array The meta value, or an empty array when it is not an array.
+     */
+    public static function get_array_meta( $post_id, $meta_key ) {
+        $value = get_post_meta( $post_id, $meta_key, true );
+
+        return is_array( $value ) ? $value : array();
+    }
 }

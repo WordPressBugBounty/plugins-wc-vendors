@@ -69,13 +69,41 @@ class WCV_Public_Assets {
     }
 
     /**
+     * Check if the current request is a vendor dashboard page.
+     *
+     * Shortcode text counts only on pages. Contributors, Authors and vendors cannot create pages.
+     *
+     * @since 2.7.4.1
+     * @return bool
+     */
+    private static function is_dashboard_page() {
+        global $post;
+
+        if ( wcv_is_dashboard_page() ) {
+            return true;
+        }
+
+        if ( ! is_page() || ! is_a( $post, 'WP_Post' ) ) {
+            return false;
+        }
+
+        foreach ( array( 'wcv_dashboard_nav', 'wcv_vendor_dashboard', 'wcv_pro_dashboard_nav', 'wcv_pro_dashboard' ) as $shortcode ) {
+            if ( has_shortcode( $post->post_content, $shortcode ) ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Enqueue styles
+     *
+     * @version 2.7.4.1 - Ignore dashboard shortcodes outside pages.
      */
     public static function enqueue_styles() {
         global $post;
-        $is_dashboard_page   = ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_dashboard_nav' ) ) || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_vendor_dashboard' ) )
-        || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_pro_dashboard_nav' ) ) || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_pro_dashboard' ) );
-        $is_dashboard_page   = apply_filters( 'wcvendors_enqueue_style_is_dashboard_page', $is_dashboard_page );
+        $is_dashboard_page   = apply_filters( 'wcvendors_enqueue_style_is_dashboard_page', self::is_dashboard_page() );
         $is_vendor_list_page = is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_vendorslist' );
         $is_vendor_list_page = apply_filters( 'wcvendors_enqueue_style_is_vendor_list_page', $is_vendor_list_page );
 
@@ -144,18 +172,16 @@ class WCV_Public_Assets {
      *
      * @since 2.6.7 - Changed from get_option to wcv_get_pro_option.
      * @version 2.7.3 - Build product form data only on dashboard pages.
+     * @version 2.7.4.1 - Ignore dashboard shortcodes outside pages.
      */
     public static function enqueue_scripts() {
-        global $post;
         $file_display   = wcv_get_pro_option( 'wcvendors_file_display', '' );
         $category_limit = wcv_get_pro_option( 'wcvendors_category_limit', '' );
         $tag_limit      = wcv_get_pro_option( 'wcvendors_tag_limit', '' );
         $tag_separator  = wcv_get_pro_option( 'wcvendors_tag_separator', '' );
         $select2_handle = wcv_get_select2_script_handle();
 
-        $is_dashboard_page = ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_dashboard_nav' ) ) || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_vendor_dashboard' ) )
-        || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_pro_dashboard_nav' ) ) || ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wcv_pro_dashboard' ) );
-        $is_dashboard_page = apply_filters( 'wcvendors_enqueue_script_is_dashboard_page', $is_dashboard_page );
+        $is_dashboard_page = apply_filters( 'wcvendors_enqueue_script_is_dashboard_page', self::is_dashboard_page() );
 
         // Build product form data only where the form can load.
         $load_form_data = $is_dashboard_page || wcv_is_dashboard_page();

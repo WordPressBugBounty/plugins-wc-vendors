@@ -8,7 +8,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language-Team: WC Vendors <translate@wcvendors.com>\n"
 "Last-Translator: Jamie Madden <translate@wcvendors.com>\n"
-"POT-Creation-Date: 2026-11-26 05:49+0000\n"
+"POT-Creation-Date: 2026-12-04 06:36+0000\n"
 "Report-Msgid-Bugs-To: https://www.wcvendors.com\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
@@ -105,7 +105,7 @@ msgstr ""
 msgid "View WC Vendors settings"
 msgstr ""
 
-#: classes/class-install.php:536, classes/admin/class-admin-menus.php:225, classes/admin/class-wcv-settings-app.php:85, classes/includes/wcv-helper-functions.php:619, classes/admin/settings/class-wcv-settings-form.php:34, classes/front/dashboard/class-vendor-dashboard.php:831, templates/dashboard/settings/settings.php:17, classes/admin/views/setup/configuration.php:90
+#: classes/class-install.php:536, classes/admin/class-admin-menus.php:225, classes/admin/class-wcv-settings-app.php:85, classes/includes/wcv-helper-functions.php:613, classes/admin/settings/class-wcv-settings-form.php:34, classes/front/dashboard/class-vendor-dashboard.php:831, templates/dashboard/settings/settings.php:17, classes/admin/views/setup/configuration.php:90
 msgid "Settings"
 msgstr ""
 
@@ -390,7 +390,7 @@ msgstr ""
 msgid "Product Price"
 msgstr ""
 
-#: classes/class-vendor-settings.php:743, classes/front/class-wcv-product-controller.php:3954, classes/includes/wcv-all-vendors-page-i18n.php:14, classes/includes/api/admin/class-wcv-admin-api.php:808
+#: classes/class-vendor-settings.php:743, classes/front/class-wcv-product-controller.php:4001, classes/includes/wcv-all-vendors-page-i18n.php:14, classes/includes/api/admin/class-wcv-admin-api.php:808
 msgid "Pending"
 msgstr ""
 
@@ -402,8 +402,20 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: classes/class-vendors.php:195
+#: classes/class-vendors.php:363
+msgid "Sorry, you cannot duplicate this product."
+msgstr ""
+
+#: classes/class-vendors.php:412
+msgid "Some downloadable files were not saved. You can only use your own files."
+msgstr ""
+
+#: classes/class-vendors.php:555
 msgid "Cannot get vendors from an invalid order object."
+msgstr ""
+
+#: classes/class-vendors.php:1003
+msgid "You are not allowed to set protected meta data."
 msgstr ""
 
 #: classes/class-wc-vendors-bootstrap.php:282
@@ -461,7 +473,7 @@ msgstr ""
 msgid "Assign %s"
 msgstr ""
 
-#: classes/admin/class-admin-media.php:159, classes/front/class-wcv-public-assets.php:600, classes/admin/emails/class-wcv-vendor-notify-cancelled-order.php:265, classes/admin/emails/class-wcv-vendor-notify-order.php:355, classes/front/forms/class-wcv-store-form.php:205, classes/front/partials/order/wcvendors-order-table-actions.php:94, classes/front/partials/order/wcvendors-order-table-actions.php:117, classes/front/partials/product/wcvendors-table-actions.php:73, classes/front/partials/product/wcvendors-table-actions.php:75, classes/front/partials/product/wcvendors-table-actions.php:110
+#: classes/admin/class-admin-media.php:159, classes/front/class-wcv-public-assets.php:600, classes/admin/emails/class-wcv-vendor-notify-cancelled-order.php:265, classes/admin/emails/class-wcv-vendor-notify-order.php:355, classes/front/forms/class-wcv-store-form.php:208, classes/front/partials/order/wcvendors-order-table-actions.php:94, classes/front/partials/order/wcvendors-order-table-actions.php:117, classes/front/partials/product/wcvendors-table-actions.php:73, classes/front/partials/product/wcvendors-table-actions.php:75, classes/front/partials/product/wcvendors-table-actions.php:110
 msgid "None"
 msgstr ""
 
@@ -472,7 +484,7 @@ msgid_plural "%1$d media files have been assigned to %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: classes/admin/class-admin-menus.php:70, classes/admin/class-admin-menus.php:71, classes/admin/class-admin-users.php:650, classes/admin/class-admin-vendor-product.php:100, classes/admin/class-wcv-vendor-order-page.php:159, classes/includes/wcv-helper-functions.php:607, classes/settings/class-registry.php:106, classes/admin/settings/class-wcv-settings-capabilities.php:50, classes/admin/settings/class-wcv-settings-capabilities.php:392, classes/front/dashboard/class-vendor-dashboard.php:735, classes/settings/fields/class-vendors.php:177, templates/dashboard/reports/overview.php:56, templates/dashboard/reports/overview.php:87, classes/admin/views/setup/capabilities.php:25
+#: classes/admin/class-admin-menus.php:70, classes/admin/class-admin-menus.php:71, classes/admin/class-admin-users.php:650, classes/admin/class-admin-vendor-product.php:100, classes/admin/class-wcv-vendor-order-page.php:159, classes/includes/wcv-helper-functions.php:601, classes/settings/class-registry.php:106, classes/admin/settings/class-wcv-settings-capabilities.php:50, classes/admin/settings/class-wcv-settings-capabilities.php:392, classes/front/dashboard/class-vendor-dashboard.php:735, classes/settings/fields/class-vendors.php:177, templates/dashboard/reports/overview.php:56, templates/dashboard/reports/overview.php:87, classes/admin/views/setup/capabilities.php:25
 msgid "Products"
 msgstr ""
 
@@ -488,7 +500,7 @@ msgstr ""
 msgid "WC Vendors"
 msgstr ""
 
-#: classes/admin/class-admin-menus.php:124, classes/admin/class-admin-menus.php:125, classes/includes/wcv-helper-functions.php:623, classes/settings/class-registry.php:101, classes/admin/settings/class-wcv-settings-display.php:328, classes/front/dashboard/class-vendor-dashboard.php:410, classes/front/dashboard/class-vendor-dashboard.php:1377, classes/front/dashboard/class-vendor-dashboard.php:1706
+#: classes/admin/class-admin-menus.php:124, classes/admin/class-admin-menus.php:125, classes/includes/wcv-helper-functions.php:617, classes/settings/class-registry.php:101, classes/admin/settings/class-wcv-settings-display.php:328, classes/front/dashboard/class-vendor-dashboard.php:410, classes/front/dashboard/class-vendor-dashboard.php:1377, classes/front/dashboard/class-vendor-dashboard.php:1706
 msgid "Dashboard"
 msgstr ""
 
@@ -649,7 +661,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: classes/admin/class-admin-reports.php:235, classes/admin/class-admin-reports.php:701, classes/admin/class-wcv-commissions-csv-exporter.php:53, classes/admin/class-wcv-commissions-page.php:218, classes/front/class-wcv-product-controller.php:3381, classes/includes/wcv-dashboard-functions.php:34, templates/dashboard/reports.php:42, templates/emails/notify-vendor-shipped.php:32, templates/emails/vendor-notify-out-of-stock.php:44, templates/emails/vendor-order-details.php:40, classes/admin/emails/class-wcv-vendor-notify-cancelled-order.php:264, classes/admin/emails/class-wcv-vendor-notify-order.php:354, classes/admin/settings/class-wcv-settings-form.php:35, templates/dashboard/order/shipping-label.php:137, classes/front/partials/order/wcvendors-order-table-actions.php:142
+#: classes/admin/class-admin-reports.php:235, classes/admin/class-admin-reports.php:701, classes/admin/class-wcv-commissions-csv-exporter.php:53, classes/admin/class-wcv-commissions-page.php:218, classes/front/class-wcv-product-controller.php:3413, classes/includes/wcv-dashboard-functions.php:34, templates/dashboard/reports.php:42, templates/emails/notify-vendor-shipped.php:32, templates/emails/vendor-notify-out-of-stock.php:44, templates/emails/vendor-order-details.php:40, classes/admin/emails/class-wcv-vendor-notify-cancelled-order.php:264, classes/admin/emails/class-wcv-vendor-notify-order.php:354, classes/admin/settings/class-wcv-settings-form.php:35, templates/dashboard/order/shipping-label.php:137, classes/front/partials/order/wcvendors-order-table-actions.php:142
 msgid "Product"
 msgstr ""
 
@@ -851,7 +863,7 @@ msgstr ""
 msgid "Failed to approve product"
 msgstr ""
 
-#: classes/admin/class-admin-vendor-product.php:110, classes/front/class-wcv-order-controller.php:641, classes/front/class-wcv-product-controller.php:2404, classes/includes/wcv-all-vendors-page-i18n.php:23, templates/dashboard/dashboard-tab-content-orders.php:52, classes/front/forms/partials/wcvendors-downloadable-files.php:33
+#: classes/admin/class-admin-vendor-product.php:110, classes/front/class-wcv-order-controller.php:641, classes/front/class-wcv-product-controller.php:2436, classes/includes/wcv-all-vendors-page-i18n.php:23, templates/dashboard/dashboard-tab-content-orders.php:52, classes/front/forms/partials/wcvendors-downloadable-files.php:33
 msgid "Actions"
 msgstr ""
 
@@ -859,11 +871,11 @@ msgstr ""
 msgid "Request Change"
 msgstr ""
 
-#: classes/admin/class-admin-vendor-product.php:112, classes/front/class-wcv-product-controller.php:2465, classes/front/class-wcv-table-helper.php:236, classes/includes/wcv-all-vendors-page-i18n.php:25, templates/dashboard/dashboard-tab-content-orders.php:71
+#: classes/admin/class-admin-vendor-product.php:112, classes/front/class-wcv-product-controller.php:2497, classes/front/class-wcv-table-helper.php:236, classes/includes/wcv-all-vendors-page-i18n.php:25, templates/dashboard/dashboard-tab-content-orders.php:71
 msgid "View"
 msgstr ""
 
-#: classes/admin/class-admin-vendor-product.php:113, classes/admin/class-wcv-settings-app.php:151, classes/front/class-wcv-product-controller.php:2456, classes/front/class-wcv-table-helper.php:228, classes/includes/wcv-all-vendors-page-i18n.php:24
+#: classes/admin/class-admin-vendor-product.php:113, classes/admin/class-wcv-settings-app.php:151, classes/front/class-wcv-product-controller.php:2488, classes/front/class-wcv-table-helper.php:228, classes/includes/wcv-all-vendors-page-i18n.php:24
 msgid "Edit"
 msgstr ""
 
@@ -1044,7 +1056,7 @@ msgid "Shop Settings"
 msgstr ""
 
 #. translators: %1$s: order id, %2$s: order date.
-#: classes/admin/class-vendor-admin-dashboard.php:65, classes/admin/class-vendor-admin-dashboard.php:66, classes/admin/class-vendor-admin-dashboard.php:310, classes/includes/wcv-helper-functions.php:611, classes/includes/wcv-marketplace-dashboard-i18n.php:39, classes/settings/class-registry.php:113, classes/settings/class-registry.php:115, templates/dashboard/dashboard-tab-content-orders.php:14, templates/dashboard/order-popup-details.php:39, templates/dashboard/orders.php:44, classes/admin/settings/class-wcv-settings-capabilities.php:51, classes/admin/settings/class-wcv-settings-capabilities.php:484, classes/admin/settings/class-wcv-settings-display.php:354, classes/front/dashboard/class-vendor-dashboard.php:760, classes/settings/fields/class-pro-previews.php:148, classes/settings/fields/class-vendors.php:178, classes/admin/views/setup/capabilities.php:75
+#: classes/admin/class-vendor-admin-dashboard.php:65, classes/admin/class-vendor-admin-dashboard.php:66, classes/admin/class-vendor-admin-dashboard.php:310, classes/includes/wcv-helper-functions.php:605, classes/includes/wcv-marketplace-dashboard-i18n.php:39, classes/settings/class-registry.php:113, classes/settings/class-registry.php:115, templates/dashboard/dashboard-tab-content-orders.php:14, templates/dashboard/order-popup-details.php:39, templates/dashboard/orders.php:44, classes/admin/settings/class-wcv-settings-capabilities.php:51, classes/admin/settings/class-wcv-settings-capabilities.php:484, classes/admin/settings/class-wcv-settings-display.php:354, classes/front/dashboard/class-vendor-dashboard.php:760, classes/settings/fields/class-pro-previews.php:148, classes/settings/fields/class-vendors.php:178, classes/admin/views/setup/capabilities.php:75
 msgid "Orders"
 msgstr ""
 
@@ -1183,12 +1195,16 @@ msgstr ""
 msgid "WC Vendors Github"
 msgstr ""
 
-#: classes/admin/class-wcv-admin-import-export.php:70
+#: classes/admin/class-wcv-admin-import-export.php:71
 msgid "Vendor ID"
 msgstr ""
 
-#: classes/admin/class-wcv-admin-import-export.php:135
+#: classes/admin/class-wcv-admin-import-export.php:136
 msgid "Product cannot be imported: The product belongs to another vendor."
+msgstr ""
+
+#: classes/admin/class-wcv-admin-import-export.php:191
+msgid "Product cannot be imported: You are not allowed to set protected meta data."
 msgstr ""
 
 #: classes/admin/class-wcv-admin-lite-bar.php:78
@@ -1439,7 +1455,7 @@ msgstr ""
 msgid "QTY"
 msgstr ""
 
-#: classes/admin/class-wcv-commissions-csv-exporter.php:56, classes/admin/class-wcv-commissions-page.php:221, classes/front/class-wcv-order-controller.php:635, classes/includes/wcv-all-vendors-page-setting-fields.php:974, classes/includes/wcv-helper-functions.php:697, classes/settings/class-registry.php:116, templates/dashboard/order-popup-details.php:157, templates/dashboard/order-popup-details.php:294, templates/dashboard/orders.php:58, templates/orders/orders.php:180, classes/admin/settings/class-wcv-settings-form.php:426, classes/front/forms/class-wcv-product-form.php:1975, classes/settings/fields/class-pro-previews.php:152, classes/settings/fields/class-products.php:239, templates/dashboard/order/order_details.php:288, templates/dashboard/order/order_details.php:427, templates/dashboard/reports/overview.php:61, templates/dashboard/reports/overview.php:92, classes/front/forms/partials/wcvendors-product-variations.php:73
+#: classes/admin/class-wcv-commissions-csv-exporter.php:56, classes/admin/class-wcv-commissions-page.php:221, classes/front/class-wcv-order-controller.php:635, classes/includes/wcv-all-vendors-page-setting-fields.php:974, classes/includes/wcv-helper-functions.php:691, classes/settings/class-registry.php:116, templates/dashboard/order-popup-details.php:157, templates/dashboard/order-popup-details.php:294, templates/dashboard/orders.php:58, templates/orders/orders.php:180, classes/admin/settings/class-wcv-settings-form.php:426, classes/front/forms/class-wcv-product-form.php:1975, classes/settings/fields/class-pro-previews.php:152, classes/settings/fields/class-products.php:239, templates/dashboard/order/order_details.php:288, templates/dashboard/order/order_details.php:427, templates/dashboard/reports/overview.php:61, templates/dashboard/reports/overview.php:92, classes/front/forms/partials/wcvendors-product-variations.php:73
 msgid "Shipping"
 msgstr ""
 
@@ -1467,7 +1483,7 @@ msgstr ""
 msgid "Mark reversed"
 msgstr ""
 
-#: classes/admin/class-wcv-commissions-page.php:277, classes/front/class-wcv-product-controller.php:2484, classes/front/class-wcv-table-helper.php:232, classes/includes/wcv-all-vendors-page-i18n.php:30
+#: classes/admin/class-wcv-commissions-page.php:277, classes/front/class-wcv-product-controller.php:2516, classes/front/class-wcv-table-helper.php:232, classes/includes/wcv-all-vendors-page-i18n.php:30
 msgid "Delete"
 msgstr ""
 
@@ -1515,7 +1531,7 @@ msgstr ""
 msgid "Commission(s) deleted."
 msgstr ""
 
-#: classes/admin/class-wcv-commissions-page.php:755, classes/front/class-wcv-order-controller.php:2170, classes/front/class-wcv-product-controller.php:3950, classes/front/partials/order/wcvendors-order-table-actions.php:136, classes/front/partials/order/wcvendors-order-table-actions.php:140
+#: classes/admin/class-wcv-commissions-page.php:755, classes/front/class-wcv-order-controller.php:2170, classes/front/class-wcv-product-controller.php:3997, classes/front/partials/order/wcvendors-order-table-actions.php:136, classes/front/partials/order/wcvendors-order-table-actions.php:140
 msgid "All"
 msgstr ""
 
@@ -1576,7 +1592,7 @@ msgstr ""
 msgid "Commission Status"
 msgstr ""
 
-#: classes/admin/class-wcv-license-page.php:40, classes/front/forms/class-wcv-store-form.php:208
+#: classes/admin/class-wcv-license-page.php:40, classes/front/forms/class-wcv-store-form.php:211
 msgid "Stripe Connect"
 msgstr ""
 
@@ -2242,7 +2258,7 @@ msgstr ""
 msgid "You need type something in the note field"
 msgstr ""
 
-#: classes/front/class-wcv-order-controller.php:613, classes/front/class-wcv-product-controller.php:2384, classes/front/class-wcv-table-helper.php:214
+#: classes/front/class-wcv-order-controller.php:613, classes/front/class-wcv-product-controller.php:2416, classes/front/class-wcv-table-helper.php:214
 msgid "ID"
 msgstr ""
 
@@ -2323,7 +2339,7 @@ msgstr ""
 msgid "The customer has been notified."
 msgstr ""
 
-#: classes/front/class-wcv-order-controller.php:1306, classes/front/class-wcv-product-controller.php:2838, classes/front/class-wcv-product-controller.php:3034, classes/front/class-wcv-product-controller.php:3212, classes/front/forms/class-wcv-product-form.php:1328
+#: classes/front/class-wcv-order-controller.php:1306, classes/front/class-wcv-product-controller.php:2870, classes/front/class-wcv-product-controller.php:3066, classes/front/class-wcv-product-controller.php:3244, classes/front/forms/class-wcv-product-form.php:1328
 msgid "Standard"
 msgstr ""
 
@@ -2459,182 +2475,182 @@ msgid "Some attribute values were not saved. You do not have permission to add n
 msgstr ""
 
 #. translators: %1$s: variation id %2$s: product title
-#: classes/front/class-wcv-product-controller.php:1762
+#: classes/front/class-wcv-product-controller.php:1768
 msgid "Variation #%1$s of %2$s"
 msgstr ""
 
 #. translators: %s: variation id
-#: classes/front/class-wcv-product-controller.php:1825
+#: classes/front/class-wcv-product-controller.php:1831
 msgid "#%s &ndash; Variation SKU must be unique."
 msgstr ""
 
 #. translators: %1$s: variation id %2$s: file name %3$s: allowed file types
-#: classes/front/class-wcv-product-controller.php:1969
+#: classes/front/class-wcv-product-controller.php:1989
 msgid "#%1$s &ndash; The downloadable file %2$s cannot be used as it does not have an allowed file type. Allowed types include: %3$s"
 msgstr ""
 
 #. translators: %1$s: variation id %2$s: file url
-#: classes/front/class-wcv-product-controller.php:1984
+#: classes/front/class-wcv-product-controller.php:2004
 msgid "#%1$s &ndash; The downloadable file %2$s cannot be used as it does not exist on the server."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2357
+#: classes/front/class-wcv-product-controller.php:2389
 msgid "Online"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2358
+#: classes/front/class-wcv-product-controller.php:2390
 msgid "Scheduled"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2359, classes/front/class-wcv-product-controller.php:3952
+#: classes/front/class-wcv-product-controller.php:2391, classes/front/class-wcv-product-controller.php:3999
 msgid "Draft"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2360, classes/includes/wcv-all-vendors-page-i18n.php:13
+#: classes/front/class-wcv-product-controller.php:2392, classes/includes/wcv-all-vendors-page-i18n.php:13
 msgid "Pending Approval"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2361
+#: classes/front/class-wcv-product-controller.php:2393
 msgid "Admin Only"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2362, classes/front/class-wcv-product-controller.php:3956
+#: classes/front/class-wcv-product-controller.php:2394, classes/front/class-wcv-product-controller.php:4003
 msgid "Trash"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2387
+#: classes/front/class-wcv-product-controller.php:2419
 msgid "Thumbnail"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2393, templates/dashboard/order-popup-details.php:41
+#: classes/front/class-wcv-product-controller.php:2425, templates/dashboard/order-popup-details.php:41
 msgid "Details"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2399, templates/emails/notify-vendor-shipped.php:34, templates/emails/vendor-order-details.php:49, classes/admin/settings/class-wcv-settings-form.php:525, classes/settings/fields/class-products.php:266
+#: classes/front/class-wcv-product-controller.php:2431, templates/emails/notify-vendor-shipped.php:34, templates/emails/vendor-order-details.php:49, classes/admin/settings/class-wcv-settings-form.php:525, classes/settings/fields/class-products.php:266
 msgid "Price"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2475
+#: classes/front/class-wcv-product-controller.php:2507
 msgid "Duplicate"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2487
+#: classes/front/class-wcv-product-controller.php:2519
 msgid "Delete product?"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2523
+#: classes/front/class-wcv-product-controller.php:2555
 msgid "Restore"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2538
+#: classes/front/class-wcv-product-controller.php:2570
 msgid "Delete Permanently"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2541
+#: classes/front/class-wcv-product-controller.php:2573
 msgid "Permanently delete this product? This cannot be undone."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2560
+#: classes/front/class-wcv-product-controller.php:2592
 msgid "Sale"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2575
+#: classes/front/class-wcv-product-controller.php:2607
 msgid "Date Published:"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2690
+#: classes/front/class-wcv-product-controller.php:2722
 msgid "No products found."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2778
+#: classes/front/class-wcv-product-controller.php:2810
 msgid "No permission to add attributes. "
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2794
+#: classes/front/class-wcv-product-controller.php:2826
 msgid "Attribute terms cannot contain HTML."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2848, classes/front/class-wcv-product-controller.php:3044, classes/front/class-wcv-product-controller.php:3222, classes/front/forms/class-wcv-product-form.php:1491, classes/admin/views/notices/html-notice-usage-tracking.php:34
+#: classes/front/class-wcv-product-controller.php:2880, classes/front/class-wcv-product-controller.php:3076, classes/front/class-wcv-product-controller.php:3254, classes/front/forms/class-wcv-product-form.php:1491, classes/admin/views/notices/html-notice-usage-tracking.php:34
 msgid "Do not allow"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2849, classes/front/class-wcv-product-controller.php:3045, classes/front/class-wcv-product-controller.php:3223, classes/front/forms/class-wcv-product-form.php:1492
+#: classes/front/class-wcv-product-controller.php:2881, classes/front/class-wcv-product-controller.php:3077, classes/front/class-wcv-product-controller.php:3255, classes/front/forms/class-wcv-product-form.php:1492
 msgid "Allow, but notify customer"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2850, classes/front/class-wcv-product-controller.php:3046, classes/front/class-wcv-product-controller.php:3224, classes/front/forms/class-wcv-product-form.php:1493
+#: classes/front/class-wcv-product-controller.php:2882, classes/front/class-wcv-product-controller.php:3078, classes/front/class-wcv-product-controller.php:3256, classes/front/forms/class-wcv-product-form.php:1493
 msgid "Allow"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2855, classes/front/class-wcv-product-controller.php:3051, classes/front/class-wcv-product-controller.php:3229, classes/front/class-wcv-product-controller.php:3758, classes/front/class-wcv-product-controller.php:3957, classes/front/forms/class-wcv-product-form.php:1533
+#: classes/front/class-wcv-product-controller.php:2887, classes/front/class-wcv-product-controller.php:3083, classes/front/class-wcv-product-controller.php:3261, classes/front/class-wcv-product-controller.php:3805, classes/front/class-wcv-product-controller.php:4004, classes/front/forms/class-wcv-product-form.php:1533
 msgid "In stock"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:2856, classes/front/class-wcv-product-controller.php:3052, classes/front/class-wcv-product-controller.php:3230, classes/front/class-wcv-product-controller.php:3766, classes/front/class-wcv-product-controller.php:3958, classes/front/forms/class-wcv-product-form.php:1534
+#: classes/front/class-wcv-product-controller.php:2888, classes/front/class-wcv-product-controller.php:3084, classes/front/class-wcv-product-controller.php:3262, classes/front/class-wcv-product-controller.php:3813, classes/front/class-wcv-product-controller.php:4005, classes/front/forms/class-wcv-product-form.php:1534
 msgid "Out of stock"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3283
+#: classes/front/class-wcv-product-controller.php:3315
 msgid "Unauthorized."
 msgstr ""
 
 #. translators: %s: max image width
-#: classes/front/class-wcv-product-controller.php:3538
+#: classes/front/class-wcv-product-controller.php:3570
 msgid "The image file uploaded exceeds the maximum width allowed. Maximium width is %spx"
 msgstr ""
 
 #. translators: %s: max image height
-#: classes/front/class-wcv-product-controller.php:3546
+#: classes/front/class-wcv-product-controller.php:3578
 msgid "The image file uploaded exceeds the maximum height allowed. Maximum height is %spx"
 msgstr ""
 
 #. translators: %s: min image width
-#: classes/front/class-wcv-product-controller.php:3554
+#: classes/front/class-wcv-product-controller.php:3586
 msgid "The image file uploaded does not meet the minimum width required. Minimum image width is %spx"
 msgstr ""
 
 #. translators: %s: min image height
-#: classes/front/class-wcv-product-controller.php:3562
+#: classes/front/class-wcv-product-controller.php:3594
 msgid "The image file uploaded does not meet the minimum height required. Minimum image height is %spx."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3761
+#: classes/front/class-wcv-product-controller.php:3808
 msgid "Low stock"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3770, classes/front/class-wcv-product-controller.php:3959
+#: classes/front/class-wcv-product-controller.php:3817, classes/front/class-wcv-product-controller.php:4006
 msgid "On backorder"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3951
+#: classes/front/class-wcv-product-controller.php:3998
 msgid "Published"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3953
+#: classes/front/class-wcv-product-controller.php:4000
 msgid "Auto Draft"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:3955
+#: classes/front/class-wcv-product-controller.php:4002
 msgid "Private"
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:4037
+#: classes/front/class-wcv-product-controller.php:4084
 msgid "This product is not available for purchase due to the vendor being inactive."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:4045
+#: classes/front/class-wcv-product-controller.php:4092
 msgid "You cannot purchase your own products."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:4084
+#: classes/front/class-wcv-product-controller.php:4131
 msgid "Some products have been removed from your cart as the vendor is inactive."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:4088
+#: classes/front/class-wcv-product-controller.php:4135
 msgid "You cannot purchase your own products. These items have been removed from your cart."
 msgstr ""
 
-#: classes/front/class-wcv-product-controller.php:4111
+#: classes/front/class-wcv-product-controller.php:4158
 msgid "You cannot review your own product."
 msgstr ""
 
@@ -3532,7 +3548,7 @@ msgstr ""
 msgid "Shipping Address 2"
 msgstr ""
 
-#: classes/includes/wcv-all-vendors-page-i18n.php:95, classes/includes/wcv-all-vendors-page-setting-fields.php:375, classes/includes/wcv-helper-functions.php:69, classes/front/forms/class-wcv-store-form.php:206, classes/gateways/PayPal_AdvPayments/paypal_ap.php:222, templates/dashboard/settings/commission-payout-method.php:23
+#: classes/includes/wcv-all-vendors-page-i18n.php:95, classes/includes/wcv-all-vendors-page-setting-fields.php:375, classes/includes/wcv-helper-functions.php:69, classes/front/forms/class-wcv-store-form.php:209, classes/gateways/PayPal_AdvPayments/paypal_ap.php:222, templates/dashboard/settings/commission-payout-method.php:23
 msgid "PayPal"
 msgstr ""
 
@@ -4112,7 +4128,7 @@ msgstr ""
 msgid "Select the payout method for the vendor"
 msgstr ""
 
-#: classes/includes/wcv-all-vendors-page-setting-fields.php:389, classes/includes/wcv-all-vendors-page-setting-fields.php:412, classes/admin/settings/class-wcv-settings-form.php:154, classes/admin/views/html-vendor-meta.php:79, classes/admin/views/html-vendor-settings-page.php:65, classes/front/forms/class-wcv-store-form.php:322, classes/settings/fields/class-vendors.php:662, templates/dashboard/settings/paypal-email-form.php:36
+#: classes/includes/wcv-all-vendors-page-setting-fields.php:389, classes/includes/wcv-all-vendors-page-setting-fields.php:412, classes/admin/settings/class-wcv-settings-form.php:154, classes/admin/views/html-vendor-meta.php:79, classes/admin/views/html-vendor-settings-page.php:65, classes/front/forms/class-wcv-store-form.php:330, classes/settings/fields/class-vendors.php:662, templates/dashboard/settings/paypal-email-form.php:36
 msgid "Venmo ID"
 msgstr ""
 
@@ -4168,7 +4184,7 @@ msgstr ""
 msgid "Enter bank routing number"
 msgstr ""
 
-#: classes/includes/wcv-all-vendors-page-setting-fields.php:477, classes/front/forms/class-wcv-store-form.php:499
+#: classes/includes/wcv-all-vendors-page-setting-fields.php:477, classes/front/forms/class-wcv-store-form.php:507
 msgid "Bank BIC/SWIFT"
 msgstr ""
 
@@ -4180,7 +4196,7 @@ msgstr ""
 msgid "Enter bank BIC/SWIFT"
 msgstr ""
 
-#: classes/includes/wcv-all-vendors-page-setting-fields.php:490, classes/front/forms/class-wcv-store-form.php:470
+#: classes/includes/wcv-all-vendors-page-setting-fields.php:490, classes/front/forms/class-wcv-store-form.php:478
 msgid "Bank IBAN"
 msgstr ""
 
@@ -4722,7 +4738,7 @@ msgstr ""
 msgid "The return policy that will be used for the vendor's store. This policy should explain the conditions under which customers can return products for a refund or exchange."
 msgstr ""
 
-#: classes/includes/wcv-all-vendors-page-setting-fields.php:954, classes/includes/wcv-helper-functions.php:695, classes/settings/class-registry.php:93, classes/admin/settings/class-wcv-settings-capabilities.php:49, classes/admin/settings/class-wcv-settings-commission.php:78, classes/admin/settings/class-wcv-settings-display.php:81, classes/admin/settings/class-wcv-settings-form.php:285, classes/admin/settings/class-wcv-settings-general.php:30, classes/admin/settings/class-wcv-settings-general.php:42, classes/front/forms/class-wcv-product-form.php:1965, classes/settings/fields/class-pro-previews.php:216, classes/settings/fields/class-products.php:208
+#: classes/includes/wcv-all-vendors-page-setting-fields.php:954, classes/includes/wcv-helper-functions.php:689, classes/settings/class-registry.php:93, classes/admin/settings/class-wcv-settings-capabilities.php:49, classes/admin/settings/class-wcv-settings-commission.php:78, classes/admin/settings/class-wcv-settings-display.php:81, classes/admin/settings/class-wcv-settings-form.php:285, classes/admin/settings/class-wcv-settings-general.php:30, classes/admin/settings/class-wcv-settings-general.php:42, classes/front/forms/class-wcv-product-form.php:1965, classes/settings/fields/class-pro-previews.php:216, classes/settings/fields/class-products.php:208
 msgid "General"
 msgstr ""
 
@@ -4887,67 +4903,67 @@ msgctxt "Order status"
 msgid "Refunded"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:615, classes/front/dashboard/class-vendor-dashboard.php:807
+#: classes/includes/wcv-helper-functions.php:609, classes/front/dashboard/class-vendor-dashboard.php:807
 msgid "Reports"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:650
+#: classes/includes/wcv-helper-functions.php:644
 msgid "Site default avatar"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:651
+#: classes/includes/wcv-helper-functions.php:645
 msgid "Mystery Person"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:652
+#: classes/includes/wcv-helper-functions.php:646
 msgid "Blank"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:653
+#: classes/includes/wcv-helper-functions.php:647
 msgid "Gravatar Logo"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:654
+#: classes/includes/wcv-helper-functions.php:648
 msgid "Identicon (Generated)"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:655
+#: classes/includes/wcv-helper-functions.php:649
 msgid "Wavatar (Generated)"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:656
+#: classes/includes/wcv-helper-functions.php:650
 msgid "MonsterID (Generated)"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:657
+#: classes/includes/wcv-helper-functions.php:651
 msgid "Retro (Generated)"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:675, classes/admin/settings/class-wcv-settings-form.php:511, classes/front/forms/class-wcv-product-form.php:668, classes/settings/fields/class-products.php:264, classes/front/forms/partials/wcvendors-product-variation.php:203
+#: classes/includes/wcv-helper-functions.php:669, classes/admin/settings/class-wcv-settings-form.php:511, classes/front/forms/class-wcv-product-form.php:668, classes/settings/fields/class-products.php:264, classes/front/forms/partials/wcvendors-product-variation.php:203
 msgid "Virtual"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:676, classes/admin/settings/class-wcv-settings-form.php:504, classes/front/forms/class-wcv-product-form.php:675, classes/settings/fields/class-products.php:263, classes/front/forms/partials/wcvendors-product-variation.php:193
+#: classes/includes/wcv-helper-functions.php:670, classes/admin/settings/class-wcv-settings-form.php:504, classes/front/forms/class-wcv-product-form.php:675, classes/settings/fields/class-products.php:263, classes/front/forms/partials/wcvendors-product-variation.php:193
 msgid "Downloadable"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:696, classes/admin/settings/class-wcv-settings-form.php:377, classes/front/forms/class-wcv-product-form.php:1970, classes/settings/fields/class-products.php:227, classes/front/forms/partials/wcvendors-product-variations.php:64
+#: classes/includes/wcv-helper-functions.php:690, classes/admin/settings/class-wcv-settings-form.php:377, classes/front/forms/class-wcv-product-form.php:1970, classes/settings/fields/class-products.php:227, classes/front/forms/partials/wcvendors-product-variations.php:64
 msgid "Inventory"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:698, classes/front/forms/class-wcv-product-form.php:1980
+#: classes/includes/wcv-helper-functions.php:692, classes/front/forms/class-wcv-product-form.php:1980
 msgid "Linked Products"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:699, classes/admin/settings/class-wcv-settings-form.php:255, classes/front/forms/class-wcv-product-form.php:1985, classes/settings/fields/class-products.php:196, templates/dashboard/product/exporter.php:41
+#: classes/includes/wcv-helper-functions.php:693, classes/admin/settings/class-wcv-settings-form.php:255, classes/front/forms/class-wcv-product-form.php:1985, classes/settings/fields/class-products.php:196, templates/dashboard/product/exporter.php:41
 msgid "Attributes"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:700, classes/admin/settings/class-wcv-settings-form.php:478, classes/front/forms/class-wcv-product-form.php:2000, classes/settings/fields/class-products.php:257
+#: classes/includes/wcv-helper-functions.php:694, classes/admin/settings/class-wcv-settings-form.php:478, classes/front/forms/class-wcv-product-form.php:2000, classes/settings/fields/class-products.php:257
 msgid "Variations"
 msgstr ""
 
-#: classes/includes/wcv-helper-functions.php:701, classes/settings/class-registry.php:147, classes/admin/settings/class-wcv-settings-advanced.php:28, classes/admin/settings/class-wcv-settings-advanced.php:41, classes/admin/settings/class-wcv-settings-display.php:83, classes/admin/settings/class-wcv-settings-form.php:660, classes/front/forms/class-wcv-product-form.php:1990, classes/settings/fields/class-products.php:294
+#: classes/includes/wcv-helper-functions.php:695, classes/settings/class-registry.php:147, classes/admin/settings/class-wcv-settings-advanced.php:28, classes/admin/settings/class-wcv-settings-advanced.php:41, classes/admin/settings/class-wcv-settings-display.php:83, classes/admin/settings/class-wcv-settings-form.php:660, classes/front/forms/class-wcv-product-form.php:1990, classes/settings/fields/class-products.php:294
 msgid "Advanced"
 msgstr ""
 
@@ -5123,7 +5139,7 @@ msgstr ""
 msgid "Product not found."
 msgstr ""
 
-#: classes/includes/wcv-product-functions.php:38, classes/includes/api/admin/class-wcv-admin-api.php:1248
+#: classes/includes/wcv-product-functions.php:38, classes/includes/api/admin/class-wcv-admin-api.php:1241
 msgid "Product is not pending."
 msgstr ""
 
@@ -7354,11 +7370,11 @@ msgstr ""
 msgid "%s name"
 msgstr ""
 
-#: classes/admin/settings/class-wcv-settings-form.php:101, classes/front/forms/class-wcv-store-form.php:730, classes/front/forms/class-wcv-store-form.php:719, classes/settings/fields/class-vendors.php:648
+#: classes/admin/settings/class-wcv-settings-form.php:101, classes/front/forms/class-wcv-store-form.php:738, classes/front/forms/class-wcv-store-form.php:727, classes/settings/fields/class-vendors.php:648
 msgid "Store description"
 msgstr ""
 
-#: classes/admin/settings/class-wcv-settings-form.php:108, classes/admin/views/html-vendor-meta.php:200, classes/admin/views/html-vendor-settings-page.php:191, classes/front/forms/class-wcv-store-form.php:656, classes/settings/fields/class-vendors.php:649, templates/dashboard/settings/seller-info.php:23
+#: classes/admin/settings/class-wcv-settings-form.php:108, classes/admin/views/html-vendor-meta.php:200, classes/admin/views/html-vendor-settings-page.php:191, classes/front/forms/class-wcv-store-form.php:664, classes/settings/fields/class-vendors.php:649, templates/dashboard/settings/seller-info.php:23
 msgid "Seller info"
 msgstr ""
 
@@ -7366,7 +7382,7 @@ msgstr ""
 msgid "Company / blog URL"
 msgstr ""
 
-#: classes/admin/settings/class-wcv-settings-form.php:122, classes/front/forms/class-wcv-store-form.php:573, classes/settings/fields/class-vendors.php:651
+#: classes/admin/settings/class-wcv-settings-form.php:122, classes/front/forms/class-wcv-store-form.php:581, classes/settings/fields/class-vendors.php:651
 msgid "Store phone"
 msgstr ""
 
@@ -8162,7 +8178,7 @@ msgstr ""
 msgid "Choose how your commission is paid."
 msgstr ""
 
-#: classes/admin/views/html-vendor-settings-page.php:180, classes/front/forms/class-wcv-store-form.php:532, templates/dashboard/settings/shop-name.php:19
+#: classes/admin/views/html-vendor-settings-page.php:180, classes/front/forms/class-wcv-store-form.php:540, templates/dashboard/settings/shop-name.php:19
 msgid "Your shop name is public and must be unique."
 msgstr ""
 
@@ -8700,127 +8716,127 @@ msgstr ""
 msgid "Review Suggestions"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:207, templates/dashboard/settings/commission-payout-method.php:24
+#: classes/front/forms/class-wcv-store-form.php:210, templates/dashboard/settings/commission-payout-method.php:24
 msgid "Bank Transfer"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:222, templates/dashboard/settings/commission-payout-method.php:21
+#: classes/front/forms/class-wcv-store-form.php:225, templates/dashboard/settings/commission-payout-method.php:21
 msgid "Commission Payout Method."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:224
+#: classes/front/forms/class-wcv-store-form.php:227
 msgid "Your commission payout will be via this method."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:257, templates/dashboard/settings/paypal-email-form.php:29
+#: classes/front/forms/class-wcv-store-form.php:265, templates/dashboard/settings/paypal-email-form.php:29
 msgid "PayPal address"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:258
+#: classes/front/forms/class-wcv-store-form.php:266
 msgid "yourpaypaladdress@goeshere.com"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:260
+#: classes/front/forms/class-wcv-store-form.php:268
 msgid "Your PayPal address is used to send you your commission."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:290
+#: classes/front/forms/class-wcv-store-form.php:298
 msgid "Choose your wallet."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:292
+#: classes/front/forms/class-wcv-store-form.php:300
 msgid "Your commission will be paid to this wallet."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:327, templates/dashboard/settings/paypal-email-form.php:37
+#: classes/front/forms/class-wcv-store-form.php:335, templates/dashboard/settings/paypal-email-form.php:37
 msgid "Provide your Venmo ID or Phone number for your commission payout."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:354
+#: classes/front/forms/class-wcv-store-form.php:362
 msgid "Bank account name"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:383
+#: classes/front/forms/class-wcv-store-form.php:391
 msgid "Bank account number"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:412
+#: classes/front/forms/class-wcv-store-form.php:420
 msgid "Bank name"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:441
+#: classes/front/forms/class-wcv-store-form.php:449
 msgid "Bank routing number"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:520
+#: classes/front/forms/class-wcv-store-form.php:528
 msgid " Store"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:529
+#: classes/front/forms/class-wcv-store-form.php:537
 msgid "Store name"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:539
+#: classes/front/forms/class-wcv-store-form.php:547
 msgid "Store Name is required"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:574
+#: classes/front/forms/class-wcv-store-form.php:582
 msgid "Your store phone number"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:576
+#: classes/front/forms/class-wcv-store-form.php:584
 msgid "This is your store contact number"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:645
+#: classes/front/forms/class-wcv-store-form.php:653
 msgid "Seller Info"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:764
+#: classes/front/forms/class-wcv-store-form.php:772
 msgid "Store country"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:810
+#: classes/front/forms/class-wcv-store-form.php:818
 msgid "Store address"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:811
+#: classes/front/forms/class-wcv-store-form.php:819
 msgid "Street address"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:842
+#: classes/front/forms/class-wcv-store-form.php:850
 msgid "Apartment, unit, suite etc. "
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:875, classes/front/forms/class-wcv-store-form.php:876
+#: classes/front/forms/class-wcv-store-form.php:883, classes/front/forms/class-wcv-store-form.php:884
 msgid "City / Town"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:909, classes/front/forms/class-wcv-store-form.php:910
+#: classes/front/forms/class-wcv-store-form.php:917, classes/front/forms/class-wcv-store-form.php:918
 msgid "State / County"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:917
+#: classes/front/forms/class-wcv-store-form.php:925
 msgid "Select a state..."
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:947, classes/front/forms/class-wcv-store-form.php:948
+#: classes/front/forms/class-wcv-store-form.php:955, classes/front/forms/class-wcv-store-form.php:956
 msgid "Postcode / Zip"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:984
+#: classes/front/forms/class-wcv-store-form.php:992
 msgid "Store website / Blog URL"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:985
+#: classes/front/forms/class-wcv-store-form.php:993
 msgid "https://yourcompany-blogurl.com/here"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:987
+#: classes/front/forms/class-wcv-store-form.php:995
 msgid "Your company / Blog URL"
 msgstr ""
 
-#: classes/front/forms/class-wcv-store-form.php:1012
+#: classes/front/forms/class-wcv-store-form.php:1020
 msgid "This is required"
 msgstr ""
 
@@ -12099,7 +12115,7 @@ msgstr ""
 msgid "You do not have permission to approve products."
 msgstr ""
 
-#: classes/includes/api/admin/class-wcv-admin-api.php:971, classes/includes/api/admin/class-wcv-admin-api.php:1015, classes/includes/api/admin/class-wcv-admin-api.php:1230
+#: classes/includes/api/admin/class-wcv-admin-api.php:971, classes/includes/api/admin/class-wcv-admin-api.php:1015, classes/includes/api/admin/class-wcv-admin-api.php:1223
 msgid "Product ID is required."
 msgstr ""
 
@@ -12123,15 +12139,15 @@ msgstr ""
 msgid "Product unpublished successfully."
 msgstr ""
 
-#: classes/includes/api/admin/class-wcv-admin-api.php:1170
+#: classes/includes/api/admin/class-wcv-admin-api.php:1163
 msgid "You do not have permission to view vendors."
 msgstr ""
 
-#: classes/includes/api/admin/class-wcv-admin-api.php:1216
+#: classes/includes/api/admin/class-wcv-admin-api.php:1209
 msgid "You do not have permission to request product changes."
 msgstr ""
 
-#: classes/includes/api/admin/class-wcv-admin-api.php:1254
+#: classes/includes/api/admin/class-wcv-admin-api.php:1247
 msgid "Change request sent successfully."
 msgstr ""
 

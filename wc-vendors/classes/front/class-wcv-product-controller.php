@@ -1541,14 +1541,20 @@ class WCV_Product_Controller {
                 $_download_expiry = -1; // 0 or blank = unlimited.
             }
 
+            $existing_files = array();
+            foreach ( $product->get_downloads( 'edit' ) as $download ) {
+                $existing_files[] = $download->get_file();
+            }
+
             $product->set_props(
                 array(
                     'download_limit'  => $_download_limit,
                     'download_expiry' => $_download_expiry,
                     'downloads'       => self::prepare_downloads(
-                        isset( $_POST['_wc_file_names'] ) ? wc_clean( $_POST['_wc_file_names'] ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                        isset( $_POST['_wc_file_names'] ) ? wc_clean( wp_unslash( $_POST['_wc_file_names'] ) ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
                         isset( $_POST['_wc_file_urls'] ) ? wc_clean( $_POST['_wc_file_urls'] ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-                        isset( $_POST['_wc_file_hashes'] ) ? wc_clean( $_POST['_wc_file_hashes'] ) : array() // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                        isset( $_POST['_wc_file_hashes'] ) ? wc_clean( $_POST['_wc_file_hashes'] ) : array(), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                        $existing_files
                     ),
                 )
             );
@@ -1666,7 +1672,7 @@ class WCV_Product_Controller {
         global $wpdb;
 
         $this->allow_markup = wc_string_to_bool( get_option( 'wcvendors_allow_form_markup', 'no' ) );
-        $attributes         = (array) maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
+        $attributes         = \WCV_Utils::get_array_meta( $post_id, '_product_attributes' );
         $deleted_variations = isset( $_POST['wcv_deleted_variations'] ) ? json_decode( stripslashes( $_POST['wcv_deleted_variations'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
         $variation_indexes  = array();
 
@@ -1835,7 +1841,7 @@ class WCV_Product_Controller {
             }
 
             // Update post meta.
-            update_post_meta( $variation_id, '_thumbnail_id', absint( $upload_image_id[ $i ] ) );
+            update_post_meta( $variation_id, '_thumbnail_id', isset( $upload_image_id[ $i ] ) ? absint( $upload_image_id[ $i ] ) : 0 );
             update_post_meta( $variation_id, '_virtual', wc_clean( $is_virtual ) );
             update_post_meta( $variation_id, '_downloadable', wc_clean( $is_downloadable ) );
 
@@ -1927,18 +1933,32 @@ class WCV_Product_Controller {
                 update_post_meta( $variation_id, '_download_limit', wc_clean( $variable_download_limit[ $i ] ) );
                 update_post_meta( $variation_id, '_download_expiry', wc_clean( $variable_download_expiry[ $i ] ) );
 
+                $variation_object = wc_get_product( $variation_id );
+                $existing_files   = array();
+                $rejected_files   = false;
+                if ( $variation_object ) {
+                    foreach ( $variation_object->get_downloads( 'edit' ) as $download ) {
+                        $existing_files[] = $download->get_file();
+                    }
+                }
+
                 $attr_key = isset( $_POST['_wc_variation_file_urls'][ $variation_id ] ) ? $variation_id : $i;
-                // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
                 $files              = array();
-                $file_names         = isset( $_POST['_wc_variation_file_names'][ $attr_key ] ) ? array_map( 'wc_clean', $_POST['_wc_variation_file_names'][ $attr_key ] ) : array();
-                $file_urls          = isset( $_POST['_wc_variation_file_urls'][ $attr_key ] ) ? array_map( 'wc_clean', $_POST['_wc_variation_file_urls'][ $attr_key ] ) : array();
-                $file_ids           = isset( $_POST['_wc_variation_file_ids'][ $attr_key ] ) ? array_map( 'wc_clean', $_POST['_wc_variation_file_ids'][ $attr_key ] ) : array();
-                $file_display       = isset( $_POST['_wc_variation_file_display'][ $attr_key ] ) ? array_map( 'wc_clean', $_POST['_wc_variation_file_display'][ $attr_key ] ) : array();
+                $file_names         = isset( $_POST['_wc_variation_file_names'][ $attr_key ] ) ? array_map( 'wc_clean', wp_unslash( $_POST['_wc_variation_file_names'][ $attr_key ] ) ) : array();
+                $file_urls          = isset( $_POST['_wc_variation_file_urls'][ $attr_key ] ) ? array_map( 'wc_clean', wp_unslash( $_POST['_wc_variation_file_urls'][ $attr_key ] ) ) : array();
+                $file_ids           = isset( $_POST['_wc_variation_file_ids'][ $attr_key ] ) ? array_map( 'wc_clean', wp_unslash( $_POST['_wc_variation_file_ids'][ $attr_key ] ) ) : array();
+                $file_display       = isset( $_POST['_wc_variation_file_display'][ $attr_key ] ) ? array_map( 'wc_clean', wp_unslash( $_POST['_wc_variation_file_display'][ $attr_key ] ) ) : array();
                 $file_url_size      = count( $file_urls );
                 $allowed_file_types = get_allowed_mime_types();
-                // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
                 for ( $ii = 0; $ii < $file_url_size; $ii++ ) {
                     if ( ! empty( $file_urls[ $ii ] ) ) {
+                        if ( ! \WCV_Vendors::is_allowed_vendor_download_file( $file_urls[ $ii ], $existing_files ) ) {
+                            $rejected_files = true;
+                            continue;
+                        }
+
                         // Find type and file URL.
                         if ( str_starts_with( $file_urls[ $ii ], 'http' ) ) {
                             $file_is  = 'absolute';
@@ -1993,16 +2013,28 @@ class WCV_Product_Controller {
                         wcv_md5_attachment_url( $file_id );
 
                         $files[ $file_hash ] = array(
-                            'name' => ! empty( $file_name ) ? $file_name : basename( $file_url ),
-                            'file' => $file_url,
+                            'name'        => ! empty( $file_name ) ? $file_name : basename( $file_url ),
+                            'file'        => $file_url,
+                            'download_id' => $file_hash,
                         );
                     }
+                }
+
+                if ( $rejected_files ) {
+                    \WCV_Vendors::add_download_notice();
                 }
 
                 // grant permission to any newly added files on any existing orders for this product prior to saving.
                 do_action( 'wcv_process_product_file_download_paths', $post_id, $variation_id, $files );
 
-                update_post_meta( $variation_id, '_downloadable_files', $files );
+                // Save through WooCommerce so its download checks run.
+                if ( $variation_object ) {
+                    $result = $variation_object->set_props( array( 'downloads' => $files ) );
+                    if ( is_wp_error( $result ) ) {
+                        \WCV_Vendors::add_download_notice( $result->get_error_message() );
+                    }
+                    $variation_object->save();
+                }
             } else {
                 update_post_meta( $variation_id, '_download_limit', '' );
                 update_post_meta( $variation_id, '_download_expiry', '' );
@@ -2830,7 +2862,7 @@ class WCV_Product_Controller {
     public static function load_variations( $product_id ) {
 
         // Get attributes for this product.
-        $attributes = maybe_unserialize( get_post_meta( $product_id, '_product_attributes', true ) );
+        $attributes = \WCV_Utils::get_array_meta( $product_id, '_product_attributes' );
 
         // Get tax classes.
         $tax_classes                   = \WC_Tax::get_tax_classes();
@@ -3610,27 +3642,42 @@ class WCV_Product_Controller {
     /**
      * Prepare downloads for save.
      *
+     * @since 2.7.4.1 Skip files the vendor may not use.
+     *
      * @param array $file_names File names.
      * @param array $file_urls File URLs.
      * @param array $file_hashes File hashes.
+     * @param array $existing_files File URLs already saved on the product.
      *
      * @return array
      */
-    private static function prepare_downloads( $file_names, $file_urls, $file_hashes ) {
+    private static function prepare_downloads( $file_names, $file_urls, $file_hashes, $existing_files = array() ) {
         $downloads = array();
+        $rejected  = false;
 
         if ( ! empty( $file_urls ) ) {
             $file_url_size = count( $file_urls );
 
             for ( $i = 0; $i < $file_url_size; $i++ ) {
                 if ( ! empty( $file_urls[ $i ] ) ) {
+                    $file_url = wp_unslash( trim( $file_urls[ $i ] ) );
+
+                    if ( ! \WCV_Vendors::is_allowed_vendor_download_file( $file_url, $existing_files ) ) {
+                        $rejected = true;
+                        continue;
+                    }
+
                     $downloads[] = array(
                         'name'        => wc_clean( $file_names[ $i ] ),
-                        'file'        => wp_unslash( trim( $file_urls[ $i ] ) ),
+                        'file'        => $file_url,
                         'download_id' => wc_clean( $file_hashes[ $i ] ),
                     );
                 }
             }
+        }
+
+        if ( $rejected ) {
+            \WCV_Vendors::add_download_notice();
         }
 
         return $downloads;

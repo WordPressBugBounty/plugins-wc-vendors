@@ -154,6 +154,7 @@ class WCV_Product_Commission_Rate_Guard {
      * rate of the source product while WooCommerce duplicates that product.
      *
      * @since 2.7.4
+     * @since 2.7.4.1 Match the key as MySQL compares keys.
      *
      * @param null|bool $check      Null to continue, any other value to stop the write.
      * @param int       $object_id  The post ID.
@@ -164,7 +165,7 @@ class WCV_Product_Commission_Rate_Guard {
      */
     public function block_add( $check, $object_id, $meta_key, $meta_value = '' ) {
 
-        if ( WCV_Commission::PRODUCT_RATE_META_KEY !== $meta_key ) {
+        if ( ! self::is_rate_key( $meta_key ) ) {
             return $check;
         }
 
@@ -273,6 +274,7 @@ class WCV_Product_Commission_Rate_Guard {
      * Block an add, update or delete of the commission rate meta.
      *
      * @since 2.7.4
+     * @since 2.7.4.1 Match the key as MySQL compares keys.
      *
      * @param null|bool $check     Null to continue, any other value to stop the write.
      * @param int       $object_id The post ID. 0 when the meta is deleted from all posts.
@@ -282,7 +284,7 @@ class WCV_Product_Commission_Rate_Guard {
      */
     public function block_write( $check, $object_id, $meta_key ) {
 
-        if ( WCV_Commission::PRODUCT_RATE_META_KEY !== $meta_key ) {
+        if ( ! self::is_rate_key( $meta_key ) ) {
             return $check;
         }
 
@@ -296,6 +298,7 @@ class WCV_Product_Commission_Rate_Guard {
      * The new key matters because an update by meta ID can rename a row.
      *
      * @since 2.7.4
+     * @since 2.7.4.1 Match the key as MySQL compares keys.
      *
      * @param null|bool    $check      Null to continue, any other value to stop the write.
      * @param int          $meta_id    The meta ID.
@@ -317,9 +320,7 @@ class WCV_Product_Commission_Rate_Guard {
             return $check;
         }
 
-        $new_key_is_rate = WCV_Commission::PRODUCT_RATE_META_KEY === $meta_key;
-
-        if ( ! $new_key_is_rate && WCV_Commission::PRODUCT_RATE_META_KEY !== $meta->meta_key ) {
+        if ( ! self::is_rate_key( $meta_key ) && ! self::is_rate_key( $meta->meta_key ) ) {
             return $check;
         }
 
@@ -330,6 +331,7 @@ class WCV_Product_Commission_Rate_Guard {
      * Block a delete of the commission rate meta by meta ID.
      *
      * @since 2.7.4
+     * @since 2.7.4.1 Match the key as MySQL compares keys.
      *
      * @param null|bool $check   Null to continue, any other value to stop the delete.
      * @param int       $meta_id The meta ID.
@@ -345,11 +347,27 @@ class WCV_Product_Commission_Rate_Guard {
 
         $meta = get_metadata_by_mid( 'post', $meta_id );
 
-        if ( ! $meta || WCV_Commission::PRODUCT_RATE_META_KEY !== $meta->meta_key ) {
+        if ( ! $meta || ! self::is_rate_key( $meta->meta_key ) ) {
             return $check;
         }
 
         return $this->is_blocked( (int) $meta->post_id ) ? false : $check;
+    }
+
+    /**
+     * Check if a meta key matches the commission rate key, as MySQL compares keys.
+     *
+     * A key such as PV_Commission_Rate is a different key in PHP, but MySQL finds the
+     * pv_commission_rate row with it.
+     *
+     * @since 2.7.4.1
+     *
+     * @param mixed $meta_key The meta key.
+     *
+     * @return bool
+     */
+    private static function is_rate_key( $meta_key ) {
+        return WCV_Vendors::meta_key_matches( $meta_key, array( WCV_Commission::PRODUCT_RATE_META_KEY ) );
     }
 
     /**

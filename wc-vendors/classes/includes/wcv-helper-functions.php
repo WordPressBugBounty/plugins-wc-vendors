@@ -314,10 +314,11 @@ if ( ! function_exists( 'wcv_format_ai_review' ) ) {
      * Format AI review data for display.
      *
      * @since 2.6.6
+     * @since 2.7.4.1 No longer unserializes string input.
      *
-     * @param string|array $ai_review_raw      Raw AI review data (serialized or array).
-     * @param bool         $sanitize_html      Whether to allow HTML (true) or strip HTML (false). Default true.
-     * @param bool         $format_field_names Whether to format field names (replace underscores with spaces). Default false.
+     * @param array $ai_review_raw      AI review data array from product meta.
+     * @param bool  $sanitize_html      Whether to allow HTML (true) or strip HTML (false). Default true.
+     * @param bool  $format_field_names Whether to format field names (replace underscores with spaces). Default false.
      *
      * @return array Formatted AI review data.
      */
@@ -326,19 +327,12 @@ if ( ! function_exists( 'wcv_format_ai_review' ) ) {
             return array();
         }
 
-        // If it's a string, try to unserialize it.
-        if ( is_string( $ai_review_raw ) ) {
-            $ai_review_data = maybe_unserialize( $ai_review_raw );
-        } else {
-            $ai_review_data = $ai_review_raw;
-        }
-
-        // If unserialization failed or data is not an array, return empty.
-        if ( ! is_array( $ai_review_data ) || empty( $ai_review_data['completion'] ) ) {
+        // Meta reads are already unserialized. Do not unserialize again.
+        if ( ! is_array( $ai_review_raw ) || empty( $ai_review_raw['completion'] ) ) {
             return array();
         }
 
-        $completion = $ai_review_data['completion'];
+        $completion = $ai_review_raw['completion'];
 
         // Choose sanitization function based on context.
         $text_sanitize = $sanitize_html ? 'wp_kses_post' : 'sanitize_textarea_field';

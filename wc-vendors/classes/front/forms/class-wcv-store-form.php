@@ -193,9 +193,13 @@ class WCV_Store_Form {
     /**
      * Show preferred commission payout method fields
      *
+     * Option labels are plain text. Set an option icon with a data-icon entry in
+     * options_attr, through the wcv_commission_payout_method filter.
+     *
      * @return void
-     * @version 1.8.9
+     * @version 2.7.4.1
      * @since   1.8.9 - Added
+     * @since   2.7.4.1 Option labels are plain text. Icons use a data-icon entry in options_attr.
      */
     public static function preferred_payout_method() {
         $commission_payout_method = get_user_meta( get_current_user_id(), 'wcv_commission_payout_method', true );
@@ -203,9 +207,9 @@ class WCV_Store_Form {
             'wcv_commission_payout_method_options',
             array(
                 ''               => __( 'None', 'wc-vendors' ),
-                'paypal'         => wcv_get_icon( 'wcv-icon wcv-select-icon', 'wcv-icon-paypal' ) . __( 'PayPal', 'wc-vendors' ),
-                'bank'           => wcv_get_icon( 'wcv-icon wcv-select-icon', 'wcv-icon-bank' ) . __( 'Bank Transfer', 'wc-vendors' ),
-                'stripe-connect' => wcv_get_icon( 'wcv-icon wcv-select-icon', 'wcv-icon-stripe' ) . __( 'Stripe Connect', 'wc-vendors' ),
+                'paypal'         => __( 'PayPal', 'wc-vendors' ),
+                'bank'           => __( 'Bank Transfer', 'wc-vendors' ),
+                'stripe-connect' => __( 'Stripe Connect', 'wc-vendors' ),
             )
         );
 
@@ -226,6 +230,11 @@ class WCV_Store_Form {
                     'wrapper_end'       => '</div></div>',
                     'value'             => $commission_payout_method,
                     'options'           => $payout_method_options,
+                    'options_attr'      => array(
+                        'paypal'         => array( 'data-icon' => 'wcv-icon-paypal' ),
+                        'bank'           => array( 'data-icon' => 'wcv-icon-bank' ),
+                        'stripe-connect' => array( 'data-icon' => 'wcv-icon-stripe' ),
+                    ),
                     'multiple'          => false,
                     'custom_attributes' => array(
                         'data-text-align' => 'left',

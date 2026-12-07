@@ -764,7 +764,7 @@ class WCV_Form_Helper {
 
                 $i = 0;
                 // Get any set attributes for the product.
-                $attributes = maybe_unserialize( get_post_meta( $post_id, '_product_attributes', true ) );
+                $attributes = \WCV_Utils::get_array_meta( $post_id, '_product_attributes' );
 
                 foreach ( $attribute_taxonomies as $product_attribute ) {
 

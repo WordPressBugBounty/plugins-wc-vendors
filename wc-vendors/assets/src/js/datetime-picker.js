@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 jQuery(function($) {
-  'use strict';
+  'use strict'
 
   var wcv_datetime_picker = {
     init: function() {
@@ -13,84 +13,91 @@ jQuery(function($) {
         dateFormat: window.wcv_datepicker.date_format,
         defaultDate: '',
         wrap: false
-      };
+      }
 
-      wcv_datetime_picker.initDatePickers(options);
-      wcv_datetime_picker.initDateTimePickers(options);
-      wcv_datetime_picker.initTimePickers(options);
+      wcv_datetime_picker.initDatePickers(options)
+      wcv_datetime_picker.initDateTimePickers(options)
+      wcv_datetime_picker.initTimePickers(options)
+    },
+
+    getFields: function(selector) {
+      // Plugin inputs only. flatpickr writes these data attributes as HTML.
+      return $('input' + selector + ':not(.flatpickr-input)').removeAttr(
+        'data-prev-arrow data-next-arrow'
+      )
     },
 
     initDatePickers: function(options) {
       // Initialize all date pickers
-      var dateFieldsClass = $('.wcv-datepicker:not(.flatpickr-input)');
+      var dateFieldsClass = wcv_datetime_picker.getFields('.wcv-datepicker')
 
       if ($('.wcv-datepicker').length > 0) {
-        options.onReady = wcv_datetime_picker.onReady;
-        $(dateFieldsClass).flatpickr(options);
+        options.onReady = wcv_datetime_picker.onReady
+        $(dateFieldsClass).flatpickr(options)
       }
     },
 
     initDateTimePickers: function(options) {
       // Initialize datetime picker if the wcv-datetime picker class is available
 
-      var dateTimeFields = $('.wcv-datetime-picker:not(.flatpickr-input)');
+      var dateTimeFields = wcv_datetime_picker.getFields('.wcv-datetime-picker')
 
       if ($('.wcv-datetime-picker').length > 0) {
-        options.enableTime = true;
+        options.enableTime = true
         options.dateFormat =
           window.wcv_datepicker.date_format +
           ' ' +
-          wcv_datetime_picker.getTimeFormat();
-        options.onReady = wcv_datetime_picker.onReady;
-        $(dateTimeFields).flatpickr(options);
+          wcv_datetime_picker.getTimeFormat()
+        options.onReady = wcv_datetime_picker.onReady
+        $(dateTimeFields).flatpickr(options)
       }
     },
 
     initTimePickers: function(options) {
-      var timeFields = $('.wcv-time-picker:not(.flatpickr-input', options);
+      var timeFields = wcv_datetime_picker.getFields('.wcv-time-picker')
 
-      options.enableTime = true;
-      options.noCalendar = true;
-      options.dateFormat = wcv_datetime_picker.getTimeFormat();
+      options.enableTime = true
+      options.noCalendar = true
+      options.dateFormat = wcv_datetime_picker.getTimeFormat()
 
       if ($('.wcv-time-picker.wcv-init-picker').length > 0) {
-        options.onReady = wcv_datetime_picker.onReady;
-        $(timeFields).flatpickr(options);
+        options.onReady = wcv_datetime_picker.onReady
+        $(timeFields).flatpickr(options)
       }
     },
 
     onReady: function() {
-      $('.wcv-datepicker.wcv-init-picker').removeClass('wcv-init-picker');
-      $('.wcv-datetime-picker.wcv-init-picker').removeClass('wcv-init-picker');
-      $('.wcv-time-picker.wcv-init-picker').removeClass('wcv-init-picker');
+      $('.wcv-datepicker.wcv-init-picker').removeClass('wcv-init-picker')
+      $('.wcv-datetime-picker.wcv-init-picker').removeClass('wcv-init-picker')
+      $('.wcv-time-picker.wcv-init-picker').removeClass('wcv-init-picker')
     },
 
     getTimeFormat: function() {
-      var timeFormat = window.wcv_datepicker.time_format;
-      var hourFormat = timeFormat[0];
+      var timeFormat = window.wcv_datepicker.time_format
+      var hourFormat = timeFormat[0]
 
       switch (hourFormat) {
         case 'g':
-          timeFormat = timeFormat.replace('g', 'G');
-          break;
+          timeFormat = timeFormat.replace('g', 'G')
+          break
         default:
-          break;
+          break
       }
 
       switch (timeFormat[timeFormat.length - 1]) {
         case 'a':
         case 'A':
-          timeFormat = timeFormat.toUpperCase().replace('A', 'K');
+          timeFormat = timeFormat.toUpperCase().replace('A', 'K')
       }
 
-      return timeFormat;
+      return timeFormat
     }
-  };
+  }
 
-  wcv_datetime_picker.init();
+  wcv_datetime_picker.init()
 
   /**
    * Trigger this event to reinitialize the date and time pickers if necessary.
    */
-  $(document).on('wcv-datetime-field-added', wcv_datetime_picker.init);
-});
+  $(document).on('wcv-datetime-field-added', wcv_datetime_picker.init)
+})

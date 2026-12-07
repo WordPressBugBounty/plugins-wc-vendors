@@ -19,6 +19,21 @@
 class WCV_Vendors {
 
     /**
+     * Regex character class for a character outside printable ASCII.
+     *
+     * @since 2.7.4.1
+     */
+    const NON_ASCII_CHAR = '[^\x20-\x7E]';
+
+    /**
+     * The duplicate object and the stored download files of its source, keyed by the duplicate object ID.
+     *
+     * @since 2.7.4.1
+     * @var array
+     */
+    private $duplicate_files = array();
+
+    /**
      * Constructor
      *
      * @since 2.6.7 Added comments for better clarity on hook purposes.
@@ -41,6 +56,13 @@ class WCV_Vendors {
         add_filter( 'init', array( $this, 'add_rewrite_rules' ), 0 );
 
         add_action( 'rest_api_init', array( $this, 'register_rest_fields' ) );
+        add_filter( 'rest_request_before_callbacks', array( $this, 'block_vendor_protected_rest_meta' ), 10, 3 );
+        add_filter( 'is_protected_meta', array( __CLASS__, 'protect_folded_meta_key_for_vendors' ), 10, 3 );
+
+        // Product attribute meta must be an array. WooCommerce saves product meta with the by_mid function.
+        add_filter( 'add_post_metadata', array( $this, 'block_non_array_attribute_meta' ), 10, 4 );
+        add_filter( 'update_post_metadata', array( $this, 'block_non_array_attribute_meta' ), 10, 4 );
+        add_filter( 'update_post_metadata_by_mid', array( $this, 'block_non_array_attribute_meta_by_mid' ), 10, 4 );
         add_action( 'woocommerce_order_status_changed', array( $this, 'update_sub_order_status' ), 10, 3 );
 
         if ( wcv_cot_enabled() ) {
@@ -59,6 +81,344 @@ class WCV_Vendors {
         // Update vendor approved date.
         add_action( 'remove_user_role', array( $this, 'remove_vendor_date_meta' ), 10, 2 );
         add_action( 'add_user_role', array( $this, 'update_vendor_date_meta' ), 10, 2 );
+
+        // Stop vendors from saving another vendor's downloadable file.
+        add_action( 'woocommerce_before_product_object_save', array( $this, 'block_foreign_download_files' ) );
+        add_filter( 'rest_request_before_callbacks', array( $this, 'block_foreign_product_duplicate' ), 10, 3 );
+        add_action( 'woocommerce_product_duplicate_before_save', array( $this, 'remember_duplicate_source_files' ), 10, 2 );
+    }
+
+    /**
+     * Check if a vendor may use a file URL as a product download.
+     *
+     * Allows files already on the product, attachments the vendor uploaded or that belong to
+     * the vendor's products, and URLs on other hosts that do not name another user's uploads file.
+     * Users with manage_woocommerce may use any file.
+     *
+     * @since 2.7.4.1
+     *
+     * @param string $file           The download file URL.
+     * @param array  $existing_files File URLs already saved on the product.
+     * @param int    $user_id        The vendor ID. Defaults to the current user.
+     *
+     * @return bool
+     */
+    public static function is_allowed_vendor_download_file( $file, $existing_files = array(), $user_id = 0 ) {
+        $user_id = $user_id ? absint( $user_id ) : get_current_user_id();
+
+        if ( user_can( $user_id, 'manage_woocommerce' ) ) {
+            return true;
+        }
+
+        // Check the same value that WooCommerce stores and serves.
+        $download = new WC_Product_Download();
+        $download->set_file( trim( (string) $file ) );
+        $file = $download->get_file();
+
+        if ( '' === $file ) {
+            return false;
+        }
+
+        if ( in_array( $file, (array) $existing_files, true ) ) {
+            return true;
+        }
+
+        // A shortcode can point at any storage object, so stores must allow it on purpose.
+        if ( '[' === substr( $file, 0, 1 ) && ']' === substr( $file, -1 ) ) {
+            /**
+             * Filter whether a vendor may use a shortcode as a download file.
+             *
+             * @since 2.7.4.1
+             *
+             * @param bool   $allowed Whether the shortcode is allowed. Default false.
+             * @param string $file    The shortcode.
+             * @param int    $user_id The vendor ID.
+             */
+            return (bool) apply_filters( 'wcv_vendor_download_shortcode_allowed', false, $file, $user_id );
+        }
+
+        // WooCommerce compares the scheme case-sensitively, so do the same.
+        $parts  = wp_parse_url( $file );
+        $scheme = isset( $parts['scheme'] ) ? $parts['scheme'] : '';
+        $host   = isset( $parts['host'] ) ? strtolower( rtrim( $parts['host'], '.' ) ) : '';
+        if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || '' === $host ) {
+            return false;
+        }
+
+        $upload_dir    = wp_get_upload_dir();
+        $attachment_id = attachment_url_to_postid( $file );
+        if ( $attachment_id ) {
+            // The lookup can swap "http" inside the path, so trust only an exact URL match.
+            $attached_url = $upload_dir['baseurl'] . '/' . get_post_meta( $attachment_id, '_wp_attached_file', true );
+            if ( set_url_scheme( $attached_url, 'https' ) === set_url_scheme( $file, 'https' ) ) {
+                return self::vendor_owns_attachment( $attachment_id, $user_id );
+            }
+
+            // A filter, such as an offload plugin, can map another URL to the attachment.
+            if ( ! self::vendor_owns_attachment( $attachment_id, $user_id ) ) {
+                return false;
+            }
+        }
+
+        // WooCommerce serves a URL that contains a site URL as a local file, so reject it.
+        $site_urls  = array( $upload_dir['baseurl'], home_url(), site_url(), network_home_url(), network_site_url() );
+        $site_hosts = array();
+        foreach ( $site_urls as $site_url ) {
+            $site_hosts[] = preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $site_url, PHP_URL_HOST ) ) );
+
+            $site_url = untrailingslashit( preg_replace( '#^https?:#i', '', $site_url ) );
+            if ( '' !== $site_url && false !== stripos( $file, $site_url ) ) {
+                return false;
+            }
+        }
+
+        // Reject dot segments and double slashes. Web servers collapse them, so they can hide a site path.
+        $raw_path = rawurldecode( isset( $parts['path'] ) ? $parts['path'] : '' );
+        $path     = strtolower( $raw_path );
+        if ( false !== strpos( $path, '//' ) || preg_match( '#/\.\.?(/|$)#', $path ) ) {
+            return false;
+        }
+
+        if ( false !== strpos( $path, '/woocommerce_uploads/' ) ) {
+            return false;
+        }
+
+        $upload_path = strtolower( untrailingslashit( (string) wp_parse_url( $upload_dir['baseurl'], PHP_URL_PATH ) ) );
+        $upload_pos  = '' !== $upload_path ? strpos( $path, $upload_path . '/' ) : false;
+        if ( false === $upload_pos ) {
+            return true;
+        }
+
+        // Reject the uploads path on this site, its www alias or an IP host.
+        $is_site_host = in_array( preg_replace( '/^www\./', '', $host ), $site_hosts, true ) || false !== filter_var( trim( $host, '[]' ), FILTER_VALIDATE_IP );
+        if ( $is_site_host ) {
+            return false;
+        }
+
+        /**
+         * Filter the hosts on which a vendor may link a file in the uploads path.
+         *
+         * The site host, IP hosts and woocommerce_uploads paths are still rejected.
+         * Do not add a host that serves this site's uploads, such as a pull CDN.
+         *
+         * @since 2.7.4.1
+         *
+         * @param string[] $hosts   Host names. Default empty.
+         * @param int      $user_id The vendor ID.
+         */
+        foreach ( (array) apply_filters( 'wcv_vendor_download_trusted_hosts', array(), $user_id ) as $trusted_host ) {
+            if ( is_string( $trusted_host ) && strtolower( rtrim( trim( $trusted_host ), '.' ) ) === $host ) {
+                return true;
+            }
+        }
+
+        // Any host name can point at this server, so check the uploads file that the path names.
+        // WordPress redirects a path with trailing punctuation to the path without it.
+        $relative = substr( $raw_path, $upload_pos + strlen( $upload_path ) + 1 );
+        $relative = preg_replace( '/(?:[\s!"\'(),.;{}]|\xC2\xA0|\xE2\x80\x9C|\xE2\x80\x9D)+$/', '', $relative );
+
+        // An image file can also be a sub-size, or the original of a "-scaled", "-rotated" or edited file.
+        $original = preg_replace( '/-\d+x\d+(\.(?:jpe?g|png|gif|webp|avif|heic))$/i', '$1', $relative );
+        $ext      = preg_match( '/\.[^.\/]+$/', $original, $match ) ? $match[0] : '';
+        $base     = substr( $original, 0, strlen( $original ) - strlen( $ext ) );
+        // Each edit replaces the "-e<digits>" suffix, so an older edit and the unedited file have the same stem.
+        $stem   = preg_replace( '/-e\d+$/', '', $base );
+        $names  = array_unique(
+            array(
+                $relative,
+                $original,
+                $base . '-scaled' . $ext,
+                $base . '-rotated' . $ext,
+                $stem . $ext,
+                $stem . '-scaled' . $ext,
+                $stem . '-rotated' . $ext,
+            )
+        );
+        $edited = '#^' . preg_quote( $stem, '#' ) . '(?:-scaled|-rotated)?-e\d+\.[^./]+$#i';
+
+        global $wpdb;
+        $sql  = "SELECT pm.post_id, pm.meta_value FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.post_type = 'attachment' AND pm.meta_key = '_wp_attached_file' AND ( pm.meta_value IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ')';
+        $args = array_values( $names );
+        if ( '' !== wp_basename( $stem ) ) {
+            // Edited images are stored as "name-e<digits>.ext". The match is checked below.
+            $sql   .= ' OR pm.meta_value LIKE %s';
+            $args[] = $wpdb->esc_like( $stem ) . '-%';
+        }
+        $sql .= ' )';
+
+        $candidates = $wpdb->get_results( $wpdb->prepare( $sql, $args ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+
+        $names = array_map( 'strtolower', $names );
+        foreach ( $candidates as $candidate ) {
+            if ( ! in_array( strtolower( $candidate->meta_value ), $names, true ) && ! preg_match( $edited, $candidate->meta_value ) ) {
+                continue;
+            }
+
+            if ( ! self::vendor_owns_attachment( absint( $candidate->post_id ), $user_id ) ) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Check if a vendor uploaded an attachment, or owns the product it is attached to.
+     *
+     * @since 2.7.4.1
+     *
+     * @param int $attachment_id The attachment ID.
+     * @param int $user_id       The vendor ID.
+     *
+     * @return bool
+     */
+    private static function vendor_owns_attachment( $attachment_id, $user_id ) {
+        $attachment = get_post( $attachment_id );
+        if ( ! $attachment ) {
+            return false;
+        }
+
+        if ( absint( $attachment->post_author ) === $user_id ) {
+            return true;
+        }
+
+        $parent_id = absint( $attachment->post_parent );
+
+        return $parent_id && 'product' === get_post_type( $parent_id ) && absint( self::get_vendor_from_product( $parent_id ) ) === $user_id;
+    }
+
+    /**
+     * Remove download files a vendor may not use before a product saves.
+     *
+     * @since 2.7.4.1
+     *
+     * @param WC_Product $product The product being saved.
+     */
+    public function block_foreign_download_files( $product ) {
+        $user_id = get_current_user_id();
+
+        if ( ! $user_id || current_user_can( 'manage_woocommerce' ) || ! self::is_vendor( $user_id ) ) {
+            return;
+        }
+
+        // Generic meta must not write the downloads and skip this check.
+        $product->delete_meta_data( '_downloadable_files' );
+
+        $is_new = ! $product->get_id();
+        if ( ! $is_new && ! array_key_exists( 'downloads', $product->get_changes() ) ) {
+            return;
+        }
+
+        // A new product has no stored files. A duplicate of the vendor's own product keeps the source files.
+        if ( $is_new ) {
+            $key            = spl_object_id( $product );
+            $existing_files = array();
+            if ( isset( $this->duplicate_files[ $key ] ) && $this->duplicate_files[ $key ][0] === $product ) {
+                $existing_files = $this->duplicate_files[ $key ][1];
+            }
+            unset( $this->duplicate_files[ $key ] );
+        } else {
+            $existing_files = self::get_stored_download_files( $product );
+        }
+
+        $downloads = $product->get_downloads( 'edit' );
+        $kept      = array();
+        foreach ( $downloads as $download_id => $download ) {
+            if ( self::is_allowed_vendor_download_file( $download->get_file(), $existing_files, $user_id ) ) {
+                $kept[ $download_id ] = $download;
+            }
+        }
+
+        if ( count( $kept ) === count( $downloads ) ) {
+            return;
+        }
+
+        $product->set_props( array( 'downloads' => $kept ) );
+
+        self::add_download_notice();
+    }
+
+    /**
+     * Stop the REST product duplicate route for products the user cannot edit, or when the "id" param differs from the route ID.
+     *
+     * @since 2.7.4.1
+     *
+     * @param mixed           $response The response, or a WP_Error.
+     * @param array           $handler  The route handler.
+     * @param WP_REST_Request $request  The request.
+     *
+     * @return mixed
+     */
+    public function block_foreign_product_duplicate( $response, $handler, $request ) {
+        if ( is_wp_error( $response ) || ! preg_match( '#/products/(\d+)/duplicate$#i', $request->get_route(), $matches ) ) {
+            return $response;
+        }
+
+        // WooCommerce duplicates the "id" param, and a query or body value can override the route ID.
+        $product_id = absint( $request->get_param( 'id' ) );
+        if ( absint( $matches[1] ) === $product_id && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_post', $product_id ) ) ) {
+            return $response;
+        }
+
+        return new WP_Error( 'wcv_rest_cannot_duplicate', __( 'Sorry, you cannot duplicate this product.', 'wc-vendors' ), array( 'status' => rest_authorization_required_code() ) );
+    }
+
+    /**
+     * Remember the stored download files of a vendor's own product before it is duplicated.
+     *
+     * @since 2.7.4.1
+     *
+     * @param WC_Product $duplicate The duplicate product, not saved yet.
+     * @param WC_Product $source    The product being duplicated.
+     */
+    public function remember_duplicate_source_files( $duplicate, $source ) {
+        $user_id = get_current_user_id();
+        if ( ! $user_id || current_user_can( 'manage_woocommerce' ) || ! self::is_vendor( $user_id ) || absint( self::get_vendor_from_product( $source->get_id() ) ) !== $user_id ) {
+            return;
+        }
+
+        // Keep the object too, so PHP cannot reuse its ID for another product.
+        $this->duplicate_files[ spl_object_id( $duplicate ) ] = array( $duplicate, self::get_stored_download_files( $source ) );
+    }
+
+    /**
+     * Get the download file URLs that are stored on a product, without unsaved changes.
+     *
+     * @since 2.7.4.1
+     *
+     * @param WC_Product $product The product.
+     *
+     * @return array
+     */
+    private static function get_stored_download_files( $product ) {
+        $data  = $product->get_data();
+        $files = array();
+        foreach ( (array) $data['downloads'] as $download ) {
+            $files[] = $download->get_file();
+        }
+
+        return $files;
+    }
+
+    /**
+     * Show a download file error to the user, in wp-admin or on the frontend.
+     *
+     * @since 2.7.4.1
+     *
+     * @param string $message The error message. Defaults to the "own files only" message.
+     */
+    public static function add_download_notice( $message = '' ) {
+        if ( '' === $message ) {
+            $message = __( 'Some downloadable files were not saved. You can only use your own files.', 'wc-vendors' );
+        }
+
+        // The wp-admin variation save is AJAX and prints the meta box errors in its response.
+        $admin_screen = ! wp_doing_ajax() || doing_action( 'wp_ajax_woocommerce_save_variations' );
+        if ( is_admin() && $admin_screen && class_exists( 'WC_Admin_Meta_Boxes' ) ) {
+            WC_Admin_Meta_Boxes::add_error( $message );
+        } elseif ( function_exists( 'wc_add_notice' ) && WC()->session && ! wc_has_notice( $message, 'error' ) ) {
+            wc_add_notice( $message, 'error' );
+        }
     }
 
     /**
@@ -570,6 +930,237 @@ class WCV_Vendors {
         return $author;
     }
 
+    /**
+     * Reject vendor REST writes to WooCommerce products that set protected meta keys (see is_vendor_protected_meta_key()).
+     *
+     * @since 2.7.4.1
+     *
+     * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response Result to send to the client.
+     * @param array                                            $handler  Route handler.
+     * @param WP_REST_Request                                  $request  Request.
+     *
+     * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed
+     */
+    public function block_vendor_protected_rest_meta( $response, $handler, $request ) {
+        if ( is_wp_error( $response ) || in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ) {
+            return $response;
+        }
+
+        // WordPress matches REST routes without case, so this check must too.
+        $is_product_route = (bool) preg_match( '#^/(wc/v[0-9]+|wc-analytics)/products#i', $request->get_route() );
+
+        // Other namespaces can reuse the WooCommerce product controllers.
+        $controller = isset( $handler['callback'] ) && is_array( $handler['callback'] ) && isset( $handler['callback'][0] ) ? $handler['callback'][0] : null;
+        if ( $controller instanceof WC_REST_Products_V2_Controller || $controller instanceof WC_REST_Products_V1_Controller ) {
+            $is_product_route = true;
+        }
+
+        if ( ! $is_product_route ) {
+            return $response;
+        }
+
+        $user_id = get_current_user_id();
+        if ( ! self::is_vendor( $user_id ) || user_can( $user_id, 'manage_woocommerce' ) ) {
+            return $response;
+        }
+
+        // Single and batch (create/update) payloads. Check each source alone, because one source can hide another in get_params().
+        // get_body_params() does not parse a form-encoded non-POST body on its own.
+        $request->get_params();
+
+        $items = array();
+        foreach ( array( $request->get_json_params(), $request->get_body_params(), $request->get_query_params() ) as $source ) {
+            $source  = (array) $source;
+            $items[] = $source;
+            foreach ( array( 'create', 'update' ) as $action ) {
+                if ( isset( $source[ $action ] ) && is_array( $source[ $action ] ) ) {
+                    $items = array_merge( $items, array_values( $source[ $action ] ) );
+                }
+            }
+        }
+
+        foreach ( $items as $item ) {
+            if ( ! is_array( $item ) || empty( $item['meta_data'] ) || ! is_array( $item['meta_data'] ) ) {
+                continue;
+            }
+
+            foreach ( $item['meta_data'] as $meta ) {
+                if ( ! is_array( $meta ) ) {
+                    continue;
+                }
+
+                $is_protected = isset( $meta['key'] ) && self::is_vendor_protected_meta_key( $meta['key'] );
+
+                // A write by meta ID can rename or change an existing protected row.
+                if ( ! $is_protected && ! empty( $meta['id'] ) ) {
+                    $row          = get_metadata_by_mid( 'post', absint( $meta['id'] ) );
+                    $is_protected = $row && self::is_vendor_protected_meta_key( $row->meta_key );
+                }
+
+                if ( $is_protected ) {
+                    return new WP_Error(
+                        'wcvendors_rest_protected_meta',
+                        __( 'You are not allowed to set protected meta data.', 'wc-vendors' ),
+                        array( 'status' => 403 )
+                    );
+                }
+            }
+        }
+
+        return $response;
+    }
+
+    /**
+     * Check if a product meta key is protected from vendor writes.
+     *
+     * MySQL can match a key that starts with a character outside printable ASCII (for example a full-width underscore) to a protected key, so those keys are protected too.
+     *
+     * @since 2.7.4.1
+     *
+     * @param mixed $meta_key Meta key.
+     *
+     * @return bool
+     */
+    public static function is_vendor_protected_meta_key( $meta_key ) {
+        return is_string( $meta_key ) && ( is_protected_meta( $meta_key, 'post' ) || preg_match( '/^' . self::NON_ASCII_CHAR . '/', $meta_key ) );
+    }
+
+    /**
+     * Protect post meta keys that start with a character outside printable ASCII for vendors.
+     *
+     * Core checks this filter for custom fields writes, for example the add-meta AJAX action.
+     *
+     * @since 2.7.4.1
+     *
+     * @param bool   $is_protected Whether the key is protected.
+     * @param string $meta_key     Meta key.
+     * @param string $meta_type    Meta type.
+     *
+     * @return bool
+     */
+    public static function protect_folded_meta_key_for_vendors( $is_protected, $meta_key, $meta_type ) {
+        if ( $is_protected || 'post' !== $meta_type || ! is_string( $meta_key ) || ! preg_match( '/^' . self::NON_ASCII_CHAR . '/', $meta_key ) ) {
+            return $is_protected;
+        }
+
+        return ! current_user_can( 'manage_woocommerce' ) && self::is_vendor( get_current_user_id() );
+    }
+
+    /**
+     * Block a write of a non-array value to the product attribute meta keys.
+     *
+     * A string in these keys can hold serialized objects.
+     *
+     * @since 2.7.4.1
+     *
+     * @param null|bool $check      Null to allow the write.
+     * @param int       $object_id  Post ID.
+     * @param string    $meta_key   Meta key.
+     * @param mixed     $meta_value Meta value.
+     *
+     * @return null|bool False to block the write, else $check.
+     */
+    public function block_non_array_attribute_meta( $check, $object_id, $meta_key, $meta_value ) {
+        if ( ! is_array( $meta_value ) && $this->is_attribute_meta_key( $meta_key ) ) {
+            return false;
+        }
+
+        return $check;
+    }
+
+    /**
+     * Check if a meta key matches a product attribute meta key, as MySQL compares keys.
+     *
+     * @since 2.7.4.1
+     *
+     * @param string $meta_key Meta key.
+     *
+     * @return bool
+     */
+    private function is_attribute_meta_key( $meta_key ) {
+        return self::meta_key_matches( $meta_key, array( '_product_attributes', '_default_attributes' ) );
+    }
+
+    /**
+     * Check if a post meta key matches one of the keys, as MySQL compares keys.
+     *
+     * @since 2.7.4.1
+     *
+     * @param mixed    $meta_key Meta key.
+     * @param string[] $keys     Lowercase ASCII keys to compare with.
+     *
+     * @return bool
+     */
+    public static function meta_key_matches( $meta_key, $keys ) {
+        $meta_key = is_scalar( $meta_key ) ? (string) $meta_key : '';
+
+        // MySQL matches meta keys without case and without trailing spaces.
+        if ( in_array( strtolower( rtrim( $meta_key, ' ' ) ), $keys, true ) ) {
+            return true;
+        }
+
+        // The collation also folds accents, full-width forms and ignorable characters. Let MySQL compare those keys.
+        if ( ! preg_match( '/' . self::NON_ASCII_CHAR . '/', $meta_key ) ) {
+            return false;
+        }
+
+        global $wpdb;
+        static $columns = array();
+        static $results = array();
+
+        $table     = $wpdb->postmeta;
+        $cache_key = implode( ',', $keys ) . '|' . $meta_key;
+        if ( isset( $results[ $table ][ $cache_key ] ) ) {
+            return $results[ $table ][ $cache_key ];
+        }
+
+        // Compare with the meta_key column collation, which can differ from the connection collation.
+        if ( ! isset( $columns[ $table ] ) ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $column            = $wpdb->get_row( $wpdb->prepare( 'SELECT CHARACTER_SET_NAME AS cs, COLLATION_NAME AS co FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s', $table, 'meta_key' ) );
+            $columns[ $table ] = ( $column && preg_match( '/^\w+$/', $column->cs . $column->co ) ) ? $column : false;
+        }
+
+        $column       = $columns[ $table ];
+        $placeholders = implode( ', ', array_fill( 0, count( $keys ), '%s' ) );
+        if ( $column ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            $match = $wpdb->get_var( $wpdb->prepare( "SELECT CONVERT(%s USING {$column->cs}) COLLATE {$column->co} IN ({$placeholders})", array_merge( array( $meta_key ), $keys ) ) );
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+            $match = $wpdb->get_var( $wpdb->prepare( "SELECT %s IN ({$placeholders})", array_merge( array( $meta_key ), $keys ) ) );
+        }
+
+        // A database error returns null. Treat it as a match so the write is blocked, and do not cache it.
+        if ( null === $match ) {
+            return true;
+        }
+
+        $results[ $table ][ $cache_key ] = (bool) $match;
+
+        return $results[ $table ][ $cache_key ];
+    }
+
+    /**
+     * Block a write by meta ID of a non-array value to the product attribute meta keys.
+     *
+     * @since 2.7.4.1
+     *
+     * @param null|bool    $check      Null to allow the write.
+     * @param int          $meta_id    Meta ID.
+     * @param mixed        $meta_value Meta value.
+     * @param string|false $meta_key   Meta key, or false when the key does not change.
+     *
+     * @return null|bool False to block the write, else $check.
+     */
+    public function block_non_array_attribute_meta_by_mid( $check, $meta_id, $meta_value, $meta_key ) {
+        if ( false === $meta_key ) {
+            $meta     = get_metadata_by_mid( 'post', $meta_id );
+            $meta_key = $meta ? $meta->meta_key : '';
+        }
+
+        return $this->block_non_array_attribute_meta( $check, 0, $meta_key, $meta_value );
+    }
 
     /**
      * Checks whether the ID provided is vendor capable or not

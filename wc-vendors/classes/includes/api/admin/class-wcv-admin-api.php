@@ -1071,7 +1071,7 @@ class WCV_Admin_API extends WCV_API {
     /**
      * Format AI review data for API response.
      *
-     * @param string|array $ai_review_raw Raw AI review data (serialized or array).
+     * @param array $ai_review_raw AI review data array from product meta.
      *
      * @return array Formatted AI review data.
      */
@@ -1091,21 +1091,14 @@ class WCV_Admin_API extends WCV_API {
             return array();
         }
 
-        // If it's a string, try to unserialize it.
-        if ( is_string( $image_reviews_raw ) ) {
-            $image_reviews_data = maybe_unserialize( $image_reviews_raw );
-        } else {
-            $image_reviews_data = $image_reviews_raw;
-        }
-
-        // If unserialization failed or data is not an array, return empty.
-        if ( ! is_array( $image_reviews_data ) || empty( $image_reviews_data ) ) {
+        // Meta reads are already unserialized. Do not unserialize again.
+        if ( ! is_array( $image_reviews_raw ) ) {
             return array();
         }
 
         $formatted_reviews = array();
 
-        foreach ( $image_reviews_data as $image_review ) {
+        foreach ( $image_reviews_raw as $image_review ) {
             if ( ! is_array( $image_review ) || empty( $image_review['image_id'] ) ) {
                 continue;
             }
